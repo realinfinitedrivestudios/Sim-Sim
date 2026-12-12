@@ -7,18 +7,18 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { MICROCOPY } from '../../data/microcopy';
 import {
   capacitorDownloadBridge,
   type FederatedSearchItem,
   runFederatedSearch,
 } from '../../services/federatedSearch';
+import { useI18n } from '../../services/i18n';
 import { useSimStore } from '../../store/useSimStore';
 import type { SearchProviderId } from '../../types/simContract';
 import { TactileButton } from '../TactileButton';
 
-const PROVIDERS: { id: SearchProviderId | 'all'; label: string }[] = [
-  { id: 'all', label: MICROCOPY.search.allProviders },
+const PROVIDERS: { id: SearchProviderId | 'all'; labelKey?: string; label?: string }[] = [
+  { id: 'all', labelKey: 'search.allProviders' },
   { id: 'atlas', label: 'Starter Atlas' },
   { id: 'iconify', label: 'Iconify' },
   { id: 'polyhaven', label: 'Poly Haven' },
@@ -30,6 +30,7 @@ const PROVIDERS: { id: SearchProviderId | 'all'; label: string }[] = [
 ];
 
 export function FederatedSearchDrawer() {
+  const { t, tip } = useI18n();
   const searchBookmarks = useSimStore((s) => s.meta.searchBookmarks);
   const toggleSearchBookmark = useSimStore((s) => s.meta.toggleSearchBookmark);
   const pushToast = useSimStore((s) => s.ui.pushToast);
@@ -40,7 +41,7 @@ export function FederatedSearchDrawer() {
   const [allowAmber, setAllowAmber] = useState(false);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<FederatedSearchItem[]>([]);
-  const [statusMessage, setStatusMessage] = useState<string>(MICROCOPY.search.emptyState);
+  const [statusMessage, setStatusMessage] = useState<string>('');
 
   const executeSearch = async (explicitSubmit: boolean) => {
     setLoading(true);
@@ -94,7 +95,7 @@ export function FederatedSearchDrawer() {
             onClick={() => setViewMode('bookmarks')}
           >
             <Bookmark className="h-3.5 w-3.5" />
-            <span>{MICROCOPY.search.savedBookmarks} ({searchBookmarks.length})</span>
+            <span>{t('search.savedBookmarks')} ({searchBookmarks.length})</span>
           </TactileButton>
         </div>
 
@@ -108,7 +109,7 @@ export function FederatedSearchDrawer() {
           onClick={() => setAllowAmber((v) => !v)}
         >
           <ShieldCheck className="h-3.5 w-3.5" />
-          <span>{allowAmber ? 'Green + Amber' : MICROCOPY.search.greenOnly}</span>
+          <span>{allowAmber ? 'Green + Amber' : t('search.greenOnly')}</span>
         </TactileButton>
       </div>
 
@@ -126,9 +127,9 @@ export function FederatedSearchDrawer() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={MICROCOPY.search.placeholder}
+              placeholder={t('search.placeholder')}
               data-testid="federated-search-input"
-              aria-label={MICROCOPY.search.placeholder}
+              aria-label={t('search.placeholder')}
               className="min-w-[180px] flex-1 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-3 py-2 text-xs text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-muted)]"
             />
             <TactileButton
@@ -137,10 +138,10 @@ export function FederatedSearchDrawer() {
               size="sm"
               disabled={loading}
               data-testid="federated-search-submit"
-              dataTip={MICROCOPY.tooltips.searchTab}
+              dataTip={tip('searchTab')}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>{loading ? 'Searching…' : MICROCOPY.search.submitBtn}</span>
+              <span>{loading ? 'Searching…' : t('search.submitBtn')}</span>
             </TactileButton>
           </form>
 
@@ -155,13 +156,13 @@ export function FederatedSearchDrawer() {
                 data-testid={`search-provider-${p.id}`}
                 onClick={() => setProvider(p.id)}
               >
-                {p.label}
+                {p.labelKey ? t(p.labelKey) : p.label}
               </TactileButton>
             ))}
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-[var(--color-ink-secondary)]">
-            <span>{statusMessage}</span>
+            <span>{statusMessage || t('search.emptyState')}</span>
             <span>No NC / ND / SA / Editorial results shown</span>
           </div>
 
@@ -169,7 +170,7 @@ export function FederatedSearchDrawer() {
           <div className="space-y-2" data-testid="federated-search-results">
             {items.length === 0 ? (
               <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-4 text-center text-xs text-[var(--color-ink-muted)]">
-                {MICROCOPY.search.emptyState}
+                {t('search.emptyState')}
               </div>
             ) : (
               items.map((item) => {

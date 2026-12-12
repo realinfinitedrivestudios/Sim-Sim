@@ -12,7 +12,6 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { MICROCOPY } from '../../data/microcopy';
 import { ingestVaultFile } from '../../services/contentDnaEngine';
 import {
   computeVaultEconomyMultiplier,
@@ -24,6 +23,7 @@ import {
   exportPortableZip,
   importPortableZip,
 } from '../../services/exportEngine';
+import { useI18n } from '../../services/i18n';
 import { saveVaultBinary } from '../../services/localAssetVault';
 import { useSimStore } from '../../store/useSimStore';
 import type { AssetClass } from '../../types/simContract';
@@ -43,6 +43,7 @@ const CLASS_FILTERS: { id: AssetClass | 'all'; label: string }[] = [
 ];
 
 export function CreatorVaultDrawer() {
+  const { t, tp, tip } = useI18n();
   const vaultAssets = useSimStore((s) => s.meta.vaultAssets);
   const notes = useSimStore((s) => s.meta.notes);
   const activePortalCode = useSimStore((s) => s.world.activePortalCode);
@@ -122,7 +123,7 @@ export function CreatorVaultDrawer() {
       const buf = await file.arrayBuffer();
       const res = await importPortableZip(buf);
       if (!res.ok || !res.save) {
-        pushToast(res.reason ?? MICROCOPY.notices.jsonInvalid, 'warning');
+        pushToast(res.reason ?? t('notices.jsonInvalid'), 'warning');
         return;
       }
       for (const [assetId, bin] of res.verifiedBinaries.entries()) {
@@ -130,11 +131,11 @@ export function CreatorVaultDrawer() {
       }
       await importSaveData(res.save);
       pushToast(
-        `${MICROCOPY.notices.zipImported}${res.droppedRedFlags > 0 ? ` (${res.droppedRedFlags} blocked files skipped)` : ''}`,
+        `${t('notices.zipImported')}${res.droppedRedFlags > 0 ? ` (${res.droppedRedFlags} blocked files skipped)` : ''}`,
         'success',
       );
     } catch {
-      pushToast(MICROCOPY.notices.jsonInvalid, 'warning');
+      pushToast(t('notices.jsonInvalid'), 'warning');
     } finally {
       if (zipInputRef.current) zipInputRef.current.value = '';
     }
@@ -152,25 +153,25 @@ export function CreatorVaultDrawer() {
             </div>
             <p className="mt-0.5 text-[11px] text-[var(--color-ink-secondary)]">
               {vaultAssets.length === 0
-                ? MICROCOPY.vault.zeroBaselineNote
+                ? t('vault.zeroBaselineNote')
                 : `+${ecoSummary.bonusPct}% output across ${ecoSummary.verifiedCount} verified creations (max +250% at 3.50×)`}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
             {sprintBuffs.activeLandmarkCount > 0 && (
               <span className="rounded-lg bg-[var(--color-surface-base)] px-2 py-1 font-numeric text-[11px] font-semibold text-[var(--color-accent-bio)]">
-                {sprintBuffs.activeLandmarkCount} Landmark{sprintBuffs.activeLandmarkCount > 1 ? 's' : ''} Active
+                {tp('vault.landmark', sprintBuffs.activeLandmarkCount)}
               </span>
             )}
             <TactileButton
               variant="secondary"
               size="sm"
               data-testid="vault-open-legal-btn"
-              dataTip={MICROCOPY.tooltips.legalTab}
+              dataTip={tip('legalTab')}
               onClick={() => useSimStore.getState().ui.openDrawer('legal')}
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent-bio)]" />
-              <span>{MICROCOPY.sheets.legalTitle}</span>
+              <span>{t('sheets.legalTitle')}</span>
             </TactileButton>
           </div>
         </div>
@@ -211,14 +212,14 @@ export function CreatorVaultDrawer() {
           className="w-full"
           disabled={ingesting}
           data-testid="vault-upload-btn"
-          dataTip={MICROCOPY.tooltips.vaultTab}
+          dataTip={tip('vaultTab')}
           onClick={() => fileInputRef.current?.click()}
         >
           <Upload className="h-4 w-4" />
-          <span>{ingesting ? 'Inspecting Content-DNA…' : MICROCOPY.vault.dropzoneBtn}</span>
+          <span>{ingesting ? 'Inspecting Content-DNA…' : t('vault.dropzoneBtn')}</span>
         </TactileButton>
         <p className="text-center text-[11px] text-[var(--color-ink-muted)]">
-          {MICROCOPY.vault.dropzoneHint} · Max 100 MB (25 MB mobile warning)
+          {t('vault.dropzoneHint')} · Max 100 MB (25 MB mobile warning)
         </p>
       </div>
 
@@ -234,11 +235,11 @@ export function CreatorVaultDrawer() {
             data-testid="vault-export-pdf-btn"
             onClick={() => {
               exportBlueprintPdf(buildSaveSnapshot(), vaultAssets);
-              pushToast(MICROCOPY.notices.pdfReady, 'success');
+              pushToast(t('notices.pdfReady'), 'success');
             }}
           >
             <FileText className="h-3.5 w-3.5 text-[var(--color-accent-solar)]" />
-            <span>{MICROCOPY.vault.exportBlueprintPdf}</span>
+            <span>{t('vault.exportBlueprintPdf')}</span>
           </TactileButton>
 
           <TactileButton
@@ -251,7 +252,7 @@ export function CreatorVaultDrawer() {
             }}
           >
             <FileText className="h-3.5 w-3.5 text-[var(--color-accent-cyan)]" />
-            <span>{MICROCOPY.vault.exportBlueprintMd}</span>
+            <span>{t('vault.exportBlueprintMd')}</span>
           </TactileButton>
 
           <TactileButton
@@ -260,12 +261,12 @@ export function CreatorVaultDrawer() {
             data-testid="vault-export-zip-btn"
             onClick={() => {
               void exportPortableZip(buildSaveSnapshot(), vaultAssets, notes).then(() => {
-                pushToast(MICROCOPY.notices.zipExported, 'success');
+                pushToast(t('notices.zipExported'), 'success');
               });
             }}
           >
             <Archive className="h-3.5 w-3.5" />
-            <span>{MICROCOPY.vault.exportZip}</span>
+            <span>{t('vault.exportZip')}</span>
           </TactileButton>
 
           <input
@@ -283,7 +284,7 @@ export function CreatorVaultDrawer() {
             onClick={() => zipInputRef.current?.click()}
           >
             <FileUp className="h-3.5 w-3.5" />
-            <span>{MICROCOPY.vault.importZip}</span>
+            <span>{t('vault.importZip')}</span>
           </TactileButton>
         </div>
       </div>
@@ -316,7 +317,7 @@ export function CreatorVaultDrawer() {
       <div className="space-y-2" data-testid="vault-assets-list">
         {filteredAssets.length === 0 ? (
           <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-4 text-center text-xs text-[var(--color-ink-muted)]">
-            {MICROCOPY.vault.emptyVault}
+            {t('vault.emptyVault')}
           </div>
         ) : (
           filteredAssets.map((asset) => {
@@ -368,7 +369,7 @@ export function CreatorVaultDrawer() {
                     size="sm"
                     className="min-h-[36px] px-2.5 text-[11px]"
                     data-testid={`vault-inspect-${asset.id}`}
-                    dataTip={MICROCOPY.vault.inspectPreview}
+                    dataTip={t('vault.inspectPreview')}
                     onClick={() => openPreviewCard(asset.id)}
                   >
                     <Eye className="h-3.5 w-3.5" />
@@ -403,7 +404,7 @@ export function CreatorVaultDrawer() {
                     size="icon"
                     className="min-h-[36px] min-w-[36px]"
                     aria-label={`Delete ${asset.name}`}
-                    dataTip={MICROCOPY.vault.deleteAsset}
+                    dataTip={t('vault.deleteAsset')}
                     onClick={() => deleteVaultAssetWithUndo(asset.id)}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-[var(--color-accent-danger)]" />

@@ -1,4 +1,8 @@
 import {
+  type SprintDeathRecapContext,
+  buildSprintDeathRecapCopy,
+} from '../data/narrativeTemplates';
+import {
   type EvoTurretId,
   type RelicDef,
   type RelicModifiers,
@@ -781,23 +785,37 @@ export function skipToNextWave(
 export function buildSprintRecap(
   state: SprintCombatState,
   outcome: 'victory' | 'defeat' | 'extracted',
+  killerCtx?: Partial<Pick<
+    SprintDeathRecapContext,
+    'bossTemplateId' | 'bossName' | 'bossPhase' | 'bossPhase2Title' | 'killerKind'
+  >>,
 ): SprintRecap {
   const bossTemplate = getBossTemplateForWave(Math.max(5, Math.ceil(state.wave / 5) * 5));
-  const causeOfLoss =
-    outcome === 'victory'
-      ? 'Orbital threat neutralized cleanly'
-      : outcome === 'extracted'
-        ? 'Commander called early orbital extraction'
-        : state.lastHitCause || 'Colony stability depleted under wave pressure';
+  const inferredKiller: SprintEnemyKind | undefined =
+    killerCtx?.killerKind ??
+    (state.lastHitCause.includes('Hulk')
+      ? 'hulk'
+      : state.lastHitCause.includes('Drainer')
+        ? 'drainer'
+        : state.lastHitCause.includes('Splitter') || state.lastHitCause.includes('Splitting')
+          ? 'splitter'
+          : state.lastHitCause.includes('Swarm')
+            ? 'swarmer'
+            : undefined);
 
-  const tacticalTip =
-    outcome === 'defeat'
-      ? state.isBossWave
-        ? bossTemplate.tacticalCounterTip
-        : state.evolvedTurretIds.length === 0
-          ? 'Upgrade one weapon to Lv 3 and pair its Catalyst Relic to unlock a high-DPS EVO Turret.'
-          : 'Try triggering Cryo Lockdown before heavy Hulks reach the perimeter, or invest Ship Stars into Constellation Hull.'
-      : 'Push Anomaly Heat +1 next run for +25% Ship Stars per Boss defeated.';
+  const recapCopy = buildSprintDeathRecapCopy({
+    outcome,
+    waveReached: state.wave,
+    heatLevel: state.heatLevel,
+    isBossWave: state.isBossWave,
+    bossTemplateId: killerCtx?.bossTemplateId ?? state.boss?.templateId ?? bossTemplate.id,
+    bossName: killerCtx?.bossName ?? state.boss?.name ?? bossTemplate.name,
+    bossPhase: killerCtx?.bossPhase ?? state.boss?.phase ?? (state.lastHitCause.includes('(') ? 2 : 1),
+    bossPhase2Title: killerCtx?.bossPhase2Title ?? state.boss?.phase2Title ?? bossTemplate.phase2Title,
+    killerKind: inferredKiller,
+    lastHitCause: state.lastHitCause,
+    evolvedTurretCount: state.evolvedTurretIds.length,
+  });
 
   return {
     runSeed: state.runSeed,
@@ -806,8 +824,8 @@ export function buildSprintRecap(
     heatLevel: state.heatLevel,
     doctrineId: state.doctrineId,
     outcome,
-    causeOfLoss,
-    tacticalTip,
+    causeOfLoss: recapCopy.cause,
+    tacticalTip: recapCopy.tip,
     shipStarsEarned: state.shipStarsEarnedThisRun,
     starlightEarned: Math.max(1, state.starlightEarnedThisRun + Math.floor(state.wave * 0.8)),
     creditsEarned: Math.round(state.creditsEarnedThisRun),
@@ -948,6 +966,7 @@ export function stepSprintCombatTick(
   let bossDefeatedWave: number | null = null;
   let waveCleared: number | null = null;
   let lastHitCause = state.lastHitCause;
+  let lastKillerKind: SprintEnemyKind | undefined;
 
   // Hull passive regen
   if (mods.colonyRegenPerSec > 0 && nextHp < nextMaxHp) {
@@ -1203,7 +1222,8 @@ export function stepSprintCombatTick(
 
     if (en.distance <= 3.6) {
       incomingDamage += en.damage * (1 - mitigation) * dt * 0.9;
-      lastHitCause = `${en.kind === 'hulk' ? 'Armored Hulk' : en.kind === 'drainer' ? 'Shield Drainer' : 'Anomaly Swarm'} breached the inner perimeter`;
+      lastKillerKind = en.kind;
+      lastHitCause = `${en.kind === 'hulk' ? 'Armored Hulk' : en.kind === 'drainer' ? 'Shield Drainer' : en.kind === 'splitter' ? 'Splitting Cluster' : 'Anomaly Swarm'} breached the inner perimeter`;
     }
   }
 
@@ -1287,7 +1307,13 @@ export function stepSprintCombatTick(
       bossPhase2Triggered,
       hotfixDefyTriggered,
       cometSpawned,
-      recap: buildSprintRecap(defeatedState, 'defeat'),
+      recap: buildSprintRecap(defeatedState, 'defeat', {
+        bossTemplateId: boss?.templateId,
+        bossName: boss?.name,
+        bossPhase: boss?.phase,
+        bossPhase2Title: boss?.phase2Title,
+        killerKind: boss ? undefined : lastKillerKind,
+      }),
     };
   }
 

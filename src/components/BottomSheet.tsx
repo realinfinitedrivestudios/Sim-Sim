@@ -1,4 +1,4 @@
-import { MICROCOPY } from '../data/microcopy';
+import { useI18n } from '../services/i18n';
 import { useSimStore } from '../store/useSimStore';
 import type { DrawerTab } from '../types/simContract';
 import { BuildCatalogDrawer } from './build/BuildCatalogDrawer';
@@ -26,31 +26,31 @@ import { M3BottomSheet } from './ui/M3BottomSheet';
 
 const SHEET_HEADER: Record<
   Exclude<DrawerTab, 'none'>,
-  { title: string; subtitle: string }
+  { titleKey: string; subtitleKey: string }
 > = {
-  build: { title: MICROCOPY.sheets.buildTitle, subtitle: MICROCOPY.sheets.buildSubtitle },
-  terraform: { title: MICROCOPY.terraform.title, subtitle: MICROCOPY.hud.flattenHint },
-  craft: { title: MICROCOPY.sheets.craftTitle, subtitle: MICROCOPY.sheets.craftSubtitle },
-  refiner: { title: MICROCOPY.refiner.title, subtitle: MICROCOPY.refiner.subtitle },
-  economy: { title: MICROCOPY.economy.title, subtitle: MICROCOPY.economy.subtitle },
-  market: { title: MICROCOPY.market.title, subtitle: MICROCOPY.market.subtitle },
-  fleet: { title: MICROCOPY.sheets.fleetTitle, subtitle: MICROCOPY.sheets.fleetSubtitle },
-  hangar: { title: MICROCOPY.hangar.title, subtitle: MICROCOPY.hangar.subtitle },
-  tools: { title: MICROCOPY.hangar.tabTools, subtitle: MICROCOPY.hangar.subtitle },
-  sprint: { title: MICROCOPY.sheets.sprintTitle, subtitle: MICROCOPY.sheets.sprintSubtitle },
-  meta: { title: MICROCOPY.sheets.metaTitle, subtitle: MICROCOPY.sheets.metaSubtitle },
-  constellation: { title: MICROCOPY.constellation.title, subtitle: MICROCOPY.constellation.subtitle },
-  starmap: { title: MICROCOPY.universe.starMapTitle, subtitle: MICROCOPY.universe.starMapSubtitle },
-  portal: { title: MICROCOPY.universe.portalTitle, subtitle: MICROCOPY.universe.portalSubtitle },
-  atlas: { title: MICROCOPY.discovery.atlasTitle, subtitle: MICROCOPY.discovery.atlasSubtitle },
-  search: { title: MICROCOPY.sheets.searchTitle, subtitle: MICROCOPY.sheets.searchSubtitle },
-  vault: { title: MICROCOPY.sheets.vaultTitle, subtitle: MICROCOPY.sheets.vaultSubtitle },
-  notes: { title: MICROCOPY.sheets.notesTitle, subtitle: MICROCOPY.sheets.notesSubtitle },
-  music: { title: MICROCOPY.sheets.musicTitle, subtitle: MICROCOPY.sheets.musicSubtitle },
-  legal: { title: MICROCOPY.sheets.legalTitle, subtitle: MICROCOPY.sheets.legalSubtitle },
-  saves: { title: MICROCOPY.sheets.savesTitle, subtitle: MICROCOPY.sheets.savesSubtitle },
-  settings: { title: MICROCOPY.sheets.settingsTitle, subtitle: MICROCOPY.sheets.settingsSubtitle },
-  qa: { title: MICROCOPY.qa.title, subtitle: MICROCOPY.qa.subtitle },
+  build: { titleKey: 'sheets.buildTitle', subtitleKey: 'sheets.buildSubtitle' },
+  terraform: { titleKey: 'terraform.title', subtitleKey: 'hud.flattenHint' },
+  craft: { titleKey: 'sheets.craftTitle', subtitleKey: 'sheets.craftSubtitle' },
+  refiner: { titleKey: 'refiner.title', subtitleKey: 'refiner.subtitle' },
+  economy: { titleKey: 'economy.title', subtitleKey: 'economy.subtitle' },
+  market: { titleKey: 'market.title', subtitleKey: 'market.subtitle' },
+  fleet: { titleKey: 'sheets.fleetTitle', subtitleKey: 'sheets.fleetSubtitle' },
+  hangar: { titleKey: 'hangar.title', subtitleKey: 'hangar.subtitle' },
+  tools: { titleKey: 'hangar.tabTools', subtitleKey: 'hangar.subtitle' },
+  sprint: { titleKey: 'sheets.sprintTitle', subtitleKey: 'sheets.sprintSubtitle' },
+  meta: { titleKey: 'sheets.metaTitle', subtitleKey: 'sheets.metaSubtitle' },
+  constellation: { titleKey: 'constellation.title', subtitleKey: 'constellation.subtitle' },
+  starmap: { titleKey: 'universe.starMapTitle', subtitleKey: 'universe.starMapSubtitle' },
+  portal: { titleKey: 'universe.portalTitle', subtitleKey: 'universe.portalSubtitle' },
+  atlas: { titleKey: 'discovery.atlasTitle', subtitleKey: 'discovery.atlasSubtitle' },
+  search: { titleKey: 'sheets.searchTitle', subtitleKey: 'sheets.searchSubtitle' },
+  vault: { titleKey: 'sheets.vaultTitle', subtitleKey: 'sheets.vaultSubtitle' },
+  notes: { titleKey: 'sheets.notesTitle', subtitleKey: 'sheets.notesSubtitle' },
+  music: { titleKey: 'sheets.musicTitle', subtitleKey: 'sheets.musicSubtitle' },
+  legal: { titleKey: 'sheets.legalTitle', subtitleKey: 'sheets.legalSubtitle' },
+  saves: { titleKey: 'sheets.savesTitle', subtitleKey: 'sheets.savesSubtitle' },
+  settings: { titleKey: 'sheets.settingsTitle', subtitleKey: 'sheets.settingsSubtitle' },
+  qa: { titleKey: 'qa.title', subtitleKey: 'qa.subtitle' },
 };
 
 /**
@@ -58,6 +58,7 @@ const SHEET_HEADER: Record<
  * inside accessible M3BottomSheet.
  */
 export function BottomSheet() {
+  const { t } = useI18n();
   const activeDrawer = useSimStore((s) => s.ui.activeDrawer);
   const phase = useSimStore((s) => s.ui.phase);
   const closeDrawer = useSimStore((s) => s.ui.closeDrawer);
@@ -68,8 +69,8 @@ export function BottomSheet() {
   return (
     <M3BottomSheet
       open={Boolean(isOpen && meta)}
-      heading={meta?.title ?? ''}
-      subtitle={meta?.subtitle}
+      heading={meta ? t(meta.titleKey) : ''}
+      subtitle={meta ? t(meta.subtitleKey) : undefined}
       onClose={() => closeDrawer()}
     >
       {activeDrawer === 'build' && <BuildCatalogDrawer />}

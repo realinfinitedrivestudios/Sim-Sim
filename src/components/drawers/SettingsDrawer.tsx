@@ -19,8 +19,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { Globe2, Languages } from 'lucide-react';
 import { MICROCOPY } from '../../data/microcopy';
 import { isCloudSyncConfigured } from '../../services/cloudSyncEngine';
+import { useI18n } from '../../services/i18n';
 import { getVaultStorageUsageBytes } from '../../services/localAssetVault';
 import {
   cancelAllColonyNotifications,
@@ -38,6 +40,7 @@ import type {
   KeybindingAction,
   LightingMood,
   SheetHeightMode,
+  SupportedLocale,
   TextScale,
   ThemeMode,
 } from '../../types/simContract';
@@ -45,58 +48,65 @@ import { TactileButton } from '../TactileButton';
 
 type SettingsTab = 'display' | 'accessibility' | 'controls' | 'audio' | 'saves';
 
-const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: typeof Monitor }> = [
-  { id: 'display', label: MICROCOPY.sheets.tabDisplay, icon: Monitor },
-  { id: 'accessibility', label: MICROCOPY.sheets.tabAccessibility, icon: Accessibility },
-  { id: 'controls', label: MICROCOPY.sheets.tabControls, icon: Keyboard },
-  { id: 'audio', label: MICROCOPY.sheets.tabAudio, icon: Volume2 },
-  { id: 'saves', label: MICROCOPY.sheets.tabSaves, icon: FolderCog },
+const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; labelKey: string; icon: typeof Monitor }> = [
+  { id: 'display', labelKey: 'sheets.tabDisplay', icon: Monitor },
+  { id: 'accessibility', labelKey: 'sheets.tabAccessibility', icon: Accessibility },
+  { id: 'controls', labelKey: 'sheets.tabControls', icon: Keyboard },
+  { id: 'audio', labelKey: 'sheets.tabAudio', icon: Volume2 },
+  { id: 'saves', labelKey: 'sheets.tabSaves', icon: FolderCog },
 ];
 
-const LIGHTING_OPTIONS: ReadonlyArray<{ id: LightingMood; label: string }> = [
-  { id: 'auto', label: MICROCOPY.photo.moodAuto },
-  { id: 'daylight', label: MICROCOPY.photo.moodDaylight },
-  { id: 'golden', label: MICROCOPY.photo.moodGolden },
-  { id: 'twilight', label: MICROCOPY.photo.moodTwilight },
+const LIGHTING_OPTIONS: ReadonlyArray<{ id: LightingMood; labelKey: string }> = [
+  { id: 'auto', labelKey: 'photo.moodAuto' },
+  { id: 'daylight', labelKey: 'photo.moodDaylight' },
+  { id: 'golden', labelKey: 'photo.moodGolden' },
+  { id: 'twilight', labelKey: 'photo.moodTwilight' },
 ];
 
-const QUALITY_OPTIONS: ReadonlyArray<{ id: GraphicsQualityPreset; label: string }> = [
-  { id: 'ultra', label: MICROCOPY.sheets.qualityUltra },
-  { id: 'balanced', label: MICROCOPY.sheets.qualityBalanced },
-  { id: 'battery', label: MICROCOPY.sheets.qualityBattery },
+const QUALITY_OPTIONS: ReadonlyArray<{ id: GraphicsQualityPreset; labelKey: string }> = [
+  { id: 'ultra', labelKey: 'sheets.qualityUltra' },
+  { id: 'balanced', labelKey: 'sheets.qualityBalanced' },
+  { id: 'battery', labelKey: 'sheets.qualityBattery' },
 ];
 
-const CAMERA_OPTIONS: ReadonlyArray<{ id: CameraPreset; label: string }> = [
-  { id: 'street', label: MICROCOPY.photo.presetStreet },
-  { id: 'diorama', label: MICROCOPY.photo.presetDiorama },
-  { id: 'overview', label: MICROCOPY.photo.presetOverview },
+const CAMERA_OPTIONS: ReadonlyArray<{ id: CameraPreset; labelKey: string }> = [
+  { id: 'street', labelKey: 'photo.presetStreet' },
+  { id: 'diorama', labelKey: 'photo.presetDiorama' },
+  { id: 'overview', labelKey: 'photo.presetOverview' },
 ];
 
-const THEME_OPTIONS: ReadonlyArray<{ id: ThemeMode; label: string }> = [
-  { id: 'dark', label: MICROCOPY.sheets.themeDark },
-  { id: 'light', label: MICROCOPY.sheets.themeLight },
+const THEME_OPTIONS: ReadonlyArray<{ id: ThemeMode; labelKey: string }> = [
+  { id: 'dark', labelKey: 'sheets.themeDark' },
+  { id: 'light', labelKey: 'sheets.themeLight' },
 ];
 
-const TEXT_SCALE_OPTIONS: ReadonlyArray<{ id: TextScale; label: string }> = [
-  { id: 'compact', label: MICROCOPY.sheets.textScaleCompact },
-  { id: 'default', label: MICROCOPY.sheets.textScaleDefault },
-  { id: 'large', label: MICROCOPY.sheets.textScaleLarge },
+const TEXT_SCALE_OPTIONS: ReadonlyArray<{ id: TextScale; labelKey: string }> = [
+  { id: 'compact', labelKey: 'sheets.textScaleCompact' },
+  { id: 'default', labelKey: 'sheets.textScaleDefault' },
+  { id: 'large', labelKey: 'sheets.textScaleLarge' },
 ];
 
-const SHEET_HEIGHT_OPTIONS: ReadonlyArray<{ id: SheetHeightMode; label: string }> = [
-  { id: 'peek', label: MICROCOPY.sheets.sheetPeek },
-  { id: 'half', label: MICROCOPY.sheets.sheetHalf },
-  { id: 'full', label: MICROCOPY.sheets.sheetFull },
+const SHEET_HEIGHT_OPTIONS: ReadonlyArray<{ id: SheetHeightMode; labelKey: string }> = [
+  { id: 'peek', labelKey: 'sheets.sheetPeek' },
+  { id: 'half', labelKey: 'sheets.sheetHalf' },
+  { id: 'full', labelKey: 'sheets.sheetFull' },
 ];
 
-const COLORBLIND_OPTIONS: ReadonlyArray<{ id: ColorblindMode; label: string }> = [
-  { id: 'standard', label: MICROCOPY.sheets.cbStandard },
-  { id: 'deuteranopia', label: MICROCOPY.sheets.cbDeuteranopia },
-  { id: 'protanopia', label: MICROCOPY.sheets.cbProtanopia },
-  { id: 'tritanopia', label: MICROCOPY.sheets.cbTritanopia },
+const COLORBLIND_OPTIONS: ReadonlyArray<{ id: ColorblindMode; labelKey: string }> = [
+  { id: 'standard', labelKey: 'sheets.cbStandard' },
+  { id: 'deuteranopia', labelKey: 'sheets.cbDeuteranopia' },
+  { id: 'protanopia', labelKey: 'sheets.cbProtanopia' },
+  { id: 'tritanopia', labelKey: 'sheets.cbTritanopia' },
+];
+
+const LOCALE_OPTIONS: ReadonlyArray<{ id: SupportedLocale; labelKey: string }> = [
+  { id: 'en-US', labelKey: 'sheets.languageEnUs' },
+  { id: 'en-GB', labelKey: 'sheets.languageEnGb' },
+  { id: 'en-XA', labelKey: 'sheets.languageEnXa' },
 ];
 
 export function SettingsDrawer() {
+  const { t, tip } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTab>('display');
   const [listeningAction, setListeningAction] = useState<KeybindingAction | null>(null);
   const [confirmResetStep, setConfirmResetStep] = useState(false);
@@ -110,6 +120,8 @@ export function SettingsDrawer() {
   const setColorblindMode = useSimStore((s) => s.settings.setColorblindMode);
   const setTextScale = useSimStore((s) => s.settings.setTextScale);
   const setSheetHeightMode = useSimStore((s) => s.settings.setSheetHeightMode);
+  const setLocale = useSimStore((s) => s.settings.setLocale);
+  const setConciseTipsMode = useSimStore((s) => s.settings.setConciseTipsMode);
   const rebindKeybinding = useSimStore((s) => s.settings.rebindKeybinding);
   const resetKeybindings = useSimStore((s) => s.settings.resetKeybindings);
   const toggleShowAllTabs = useSimStore((s) => s.settings.toggleShowAllTabs);
@@ -152,22 +164,22 @@ export function SettingsDrawer() {
         aria-label="Settings categories"
         className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-1.5"
       >
-        {SETTINGS_TABS.map((t, idx) => {
-          const Icon = t.icon;
-          const selected = activeTab === t.id;
+        {SETTINGS_TABS.map((tab, idx) => {
+          const Icon = tab.icon;
+          const selected = activeTab === tab.id;
           return (
             <TactileButton
-              key={t.id}
+              key={tab.id}
               role="tab"
               aria-selected={selected}
               variant={selected ? 'primary' : 'ghost'}
               size="sm"
-              data-testid={`settings-tab-${t.id}`}
+              data-testid={`settings-tab-${tab.id}`}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => setActiveTab(tab.id)}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span>{t.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </TactileButton>
           );
         })}
@@ -175,13 +187,13 @@ export function SettingsDrawer() {
 
       {/* TAB 1: DISPLAY & LIGHTING */}
       {activeTab === 'display' && (
-        <div role="tabpanel" aria-label={MICROCOPY.sheets.tabDisplay} className="space-y-3">
+        <div role="tabpanel" aria-label={t('sheets.tabDisplay')} className="space-y-3">
           {/* Theme & Sheet Height & Show All Tabs */}
           <div className="space-y-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3.5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <div className="mb-1.5 text-xs font-semibold text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.themeLabel}
+                  {t('sheets.themeLabel')}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {THEME_OPTIONS.map((opt) => (
@@ -190,10 +202,10 @@ export function SettingsDrawer() {
                       variant={settings.themeMode === opt.id ? 'primary' : 'secondary'}
                       size="sm"
                       data-testid={`settings-theme-${opt.id}`}
-                      dataTip={MICROCOPY.tooltips.themeMode}
+                      dataTip={tip('themeMode')}
                       onClick={() => setThemeMode(opt.id)}
                     >
-                      <span>{opt.label}</span>
+                      <span>{t(opt.labelKey)}</span>
                     </TactileButton>
                   ))}
                 </div>
@@ -201,7 +213,7 @@ export function SettingsDrawer() {
 
               <div>
                 <div className="mb-1.5 text-xs font-semibold text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.sheetHeightLabel}
+                  {t('sheets.sheetHeightLabel')}
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {SHEET_HEIGHT_OPTIONS.map((opt) => (
@@ -212,7 +224,7 @@ export function SettingsDrawer() {
                       data-testid={`settings-sheet-${opt.id}`}
                       onClick={() => setSheetHeightMode(opt.id)}
                     >
-                      <span>{opt.label}</span>
+                      <span>{t(opt.labelKey)}</span>
                     </TactileButton>
                   ))}
                 </div>
@@ -222,10 +234,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-3">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.showAllTabsLabel}
+                  {t('sheets.showAllTabsLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.showAllTabsHelp}
+                  {t('sheets.showAllTabsHelp')}
                 </p>
               </div>
               <TactileButton
@@ -233,7 +245,7 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.showAllTabs}
-                dataTip={MICROCOPY.tooltips.showAllTabs}
+                dataTip={tip('showAllTabs')}
                 onClick={() => toggleShowAllTabs()}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -247,23 +259,23 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
                 <Sun className="h-4 w-4 text-[var(--color-accent-solar)]" />
-                <span>{MICROCOPY.sheets.visualSectionTitle}</span>
+                <span>{t('sheets.visualSectionTitle')}</span>
               </div>
               <TactileButton
                 variant="primary"
                 size="sm"
                 data-testid="settings-photo-mode-btn"
-                dataTip={MICROCOPY.tooltips.photoMode}
+                dataTip={tip('photoMode')}
                 onClick={() => togglePhotoMode(true)}
               >
                 <Camera className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.sheets.launchPhotoMode}</span>
+                <span>{t('sheets.launchPhotoMode')}</span>
               </TactileButton>
             </div>
 
             <div>
               <div className="mb-1.5 text-xs text-[var(--color-ink-secondary)]">
-                {MICROCOPY.sheets.lightingMoodLabel}
+                {t('sheets.lightingMoodLabel')}
               </div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {LIGHTING_OPTIONS.map((opt) => (
@@ -273,10 +285,10 @@ export function SettingsDrawer() {
                     size="sm"
                     active={settings.lightingMood === opt.id}
                     data-testid={`settings-lighting-${opt.id}`}
-                    dataTip={MICROCOPY.tooltips.lightingCycle}
+                    dataTip={tip('lightingCycle')}
                     onClick={() => setLightingMood(opt.id)}
                   >
-                    <span>{opt.label}</span>
+                    <span>{t(opt.labelKey)}</span>
                   </TactileButton>
                 ))}
               </div>
@@ -284,7 +296,7 @@ export function SettingsDrawer() {
 
             <div>
               <div className="mb-1.5 text-xs text-[var(--color-ink-secondary)]">
-                {MICROCOPY.sheets.qualityPresetLabel}
+                {t('sheets.qualityPresetLabel')}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {QUALITY_OPTIONS.map((opt) => (
@@ -294,10 +306,10 @@ export function SettingsDrawer() {
                     size="sm"
                     active={settings.qualityPreset === opt.id}
                     data-testid={`settings-quality-${opt.id}`}
-                    dataTip={MICROCOPY.tooltips.qualityPreset}
+                    dataTip={tip('qualityPreset')}
                     onClick={() => setQualityPreset(opt.id)}
                   >
-                    <span>{opt.label}</span>
+                    <span>{t(opt.labelKey)}</span>
                   </TactileButton>
                 ))}
               </div>
@@ -305,7 +317,7 @@ export function SettingsDrawer() {
 
             <div>
               <div className="mb-1.5 text-xs text-[var(--color-ink-secondary)]">
-                {MICROCOPY.sheets.cameraPresetLabel}
+                {t('sheets.cameraPresetLabel')}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {CAMERA_OPTIONS.map((opt) => (
@@ -316,7 +328,7 @@ export function SettingsDrawer() {
                     active={settings.cameraPreset === opt.id}
                     onClick={() => setCameraPreset(opt.id)}
                   >
-                    <span>{opt.label}</span>
+                    <span>{t(opt.labelKey)}</span>
                   </TactileButton>
                 ))}
               </div>
@@ -328,11 +340,11 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.rarityBeamsEnabled}
-                dataTip={MICROCOPY.tooltips.rarityBeams}
+                dataTip={tip('rarityBeams')}
                 onClick={() => updateSettings({ rarityBeamsEnabled: !settings.rarityBeamsEnabled })}
               >
                 <span>
-                  {MICROCOPY.sheets.rarityBeamsLabel}: {settings.rarityBeamsEnabled ? 'On' : 'Off'}
+                  {t('sheets.rarityBeamsLabel')}: {settings.rarityBeamsEnabled ? 'On' : 'Off'}
                 </span>
               </TactileButton>
 
@@ -341,13 +353,13 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.contactShadowsEnabled}
-                dataTip={MICROCOPY.tooltips.contactShadows}
+                dataTip={tip('contactShadows')}
                 onClick={() =>
                   updateSettings({ contactShadowsEnabled: !settings.contactShadowsEnabled })
                 }
               >
                 <span>
-                  {MICROCOPY.sheets.contactShadowsLabel}: {settings.contactShadowsEnabled ? 'On' : 'Off'}
+                  {t('sheets.contactShadowsLabel')}: {settings.contactShadowsEnabled ? 'On' : 'Off'}
                 </span>
               </TactileButton>
 
@@ -356,11 +368,11 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.showFloatingNumbers}
-                dataTip={MICROCOPY.tooltips.floatingNumbers}
+                dataTip={tip('floatingNumbers')}
                 onClick={() => updateSettings({ showFloatingNumbers: !settings.showFloatingNumbers })}
               >
                 <span>
-                  {MICROCOPY.sheets.floatingNumbersLabel}:{' '}
+                  {t('sheets.floatingNumbersLabel')}:{' '}
                   {settings.showFloatingNumbers ? 'On' : 'Off'}
                 </span>
               </TactileButton>
@@ -370,13 +382,13 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.ambientMotionEnabled}
-                dataTip={MICROCOPY.tooltips.ambientMotion}
+                dataTip={tip('ambientMotion')}
                 onClick={() =>
                   updateSettings({ ambientMotionEnabled: !settings.ambientMotionEnabled })
                 }
               >
                 <span>
-                  {MICROCOPY.sheets.ambientMotionLabel}:{' '}
+                  {t('sheets.ambientMotionLabel')}:{' '}
                   {settings.ambientMotionEnabled ? 'On' : 'Off'}
                 </span>
               </TactileButton>
@@ -387,12 +399,63 @@ export function SettingsDrawer() {
 
       {/* TAB 2: ACCESSIBILITY & COLORBLIND SUITE */}
       {activeTab === 'accessibility' && (
-        <div role="tabpanel" aria-label={MICROCOPY.sheets.tabAccessibility} className="space-y-3">
+        <div role="tabpanel" aria-label={t('sheets.tabAccessibility')} className="space-y-3">
+          {/* Language & Region + Concise Tooltips */}
+          <div className="space-y-2.5 rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-3.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
+              <Languages className="h-4 w-4 text-[var(--color-accent-solar)]" />
+              <span>{t('sheets.languageLabel')}</span>
+            </div>
+            <p className="text-xs text-[var(--color-ink-secondary)]">
+              {t('sheets.languageHelp')}
+            </p>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+              {LOCALE_OPTIONS.map((opt) => (
+                <TactileButton
+                  key={opt.id}
+                  variant={settings.locale === opt.id ? 'primary' : 'secondary'}
+                  size="sm"
+                  active={settings.locale === opt.id}
+                  data-testid={`settings-locale-${opt.id}`}
+                  dataTip={tip('languageSelect')}
+                  onClick={() => {
+                    setLocale(opt.id);
+                    pushToast(t('notices.languageChanged'), 'success');
+                  }}
+                >
+                  <span>{t(opt.labelKey)}</span>
+                </TactileButton>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-2.5">
+              <div>
+                <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
+                  {t('sheets.conciseTipsLabel')}
+                </div>
+                <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+                  {t('sheets.conciseTipsHelp')}
+                </p>
+              </div>
+              <TactileButton
+                variant={settings.conciseTipsMode ? 'primary' : 'secondary'}
+                size="sm"
+                role="switch"
+                aria-checked={settings.conciseTipsMode}
+                data-testid="settings-concise-tips-toggle"
+                dataTip={tip('conciseTipsToggle')}
+                onClick={() => setConciseTipsMode(!settings.conciseTipsMode)}
+              >
+                <span>{settings.conciseTipsMode ? 'Concise' : 'Standard'}</span>
+              </TactileButton>
+            </div>
+          </div>
+
           {/* Colorblind Palettes (Okabe-Ito) */}
           <div className="space-y-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
               <Palette className="h-4 w-4 text-[var(--color-accent-cyan)]" />
-              <span>{MICROCOPY.sheets.colorblindLabel}</span>
+              <span>{t('sheets.colorblindLabel')}</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {COLORBLIND_OPTIONS.map((opt) => (
@@ -402,10 +465,10 @@ export function SettingsDrawer() {
                   size="sm"
                   active={settings.colorblindMode === opt.id}
                   data-testid={`settings-colorblind-${opt.id}`}
-                  dataTip={MICROCOPY.tooltips.colorblindMode}
+                  dataTip={tip('colorblindMode')}
                   onClick={() => setColorblindMode(opt.id)}
                 >
-                  <span>{opt.label}</span>
+                  <span>{t(opt.labelKey)}</span>
                 </TactileButton>
               ))}
             </div>
@@ -414,7 +477,7 @@ export function SettingsDrawer() {
           {/* Text Scale */}
           <div className="space-y-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
             <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-              {MICROCOPY.sheets.textScaleLabel}
+              {t('sheets.textScaleLabel')}
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {TEXT_SCALE_OPTIONS.map((opt) => (
@@ -423,10 +486,10 @@ export function SettingsDrawer() {
                   variant={settings.textScale === opt.id ? 'primary' : 'secondary'}
                   size="sm"
                   data-testid={`settings-text-scale-${opt.id}`}
-                  dataTip={MICROCOPY.tooltips.textScale}
+                  dataTip={tip('textScale')}
                   onClick={() => setTextScale(opt.id)}
                 >
-                  <span>{opt.label}</span>
+                  <span>{t(opt.labelKey)}</span>
                 </TactileButton>
               ))}
             </div>
@@ -437,10 +500,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.highContrastLabel}
+                  {t('sheets.highContrastLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.highContrastHelp}
+                  {t('sheets.highContrastHelp')}
                 </p>
               </div>
               <TactileButton
@@ -449,7 +512,7 @@ export function SettingsDrawer() {
                 role="switch"
                 aria-checked={settings.highContrastMode}
                 data-testid="settings-high-contrast-toggle"
-                dataTip={MICROCOPY.tooltips.highContrast}
+                dataTip={tip('highContrast')}
                 onClick={() => updateSettings({ highContrastMode: !settings.highContrastMode })}
               >
                 <span>{settings.highContrastMode ? 'High' : 'Standard'}</span>
@@ -459,10 +522,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-2.5">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.reducedMotionLabel}
+                  {t('sheets.reducedMotionLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.reducedMotionHelp}
+                  {t('sheets.reducedMotionHelp')}
                 </p>
               </div>
               <TactileButton
@@ -480,10 +543,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-2.5">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.tooltipsLabel}
+                  {t('sheets.tooltipsLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.tooltipsHelp}
+                  {t('sheets.tooltipsHelp')}
                 </p>
               </div>
               <TactileButton
@@ -491,7 +554,7 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.tooltipsEnabled}
-                dataTip={MICROCOPY.tooltips.tooltipsToggle}
+                dataTip={tip('tooltipsToggle')}
                 onClick={() => updateSettings({ tooltipsEnabled: !settings.tooltipsEnabled })}
               >
                 <span>{settings.tooltipsEnabled ? 'On' : 'Off'}</span>
@@ -501,10 +564,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-2.5">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.announcerLabel}
+                  {t('sheets.announcerLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.announcerHelp}
+                  {t('sheets.announcerHelp')}
                 </p>
               </div>
               <TactileButton
@@ -512,7 +575,7 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.screenReaderAnnouncerEnabled}
-                dataTip={MICROCOPY.tooltips.liveAnnouncer}
+                dataTip={tip('liveAnnouncer')}
                 onClick={() =>
                   updateSettings({
                     screenReaderAnnouncerEnabled: !settings.screenReaderAnnouncerEnabled,
@@ -529,22 +592,22 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.hitStopEnabled}
-                dataTip={MICROCOPY.tooltips.hitStop}
+                dataTip={tip('hitStop')}
                 onClick={() => updateSettings({ hitStopEnabled: !settings.hitStopEnabled })}
               >
                 <span>
-                  {MICROCOPY.sheets.hitStopLabel}: {settings.hitStopEnabled ? 'On' : 'Off'}
+                  {t('sheets.hitStopLabel')}: {settings.hitStopEnabled ? 'On' : 'Off'}
                 </span>
               </TactileButton>
 
               <div className="flex items-center justify-between rounded-xl border border-[var(--color-border-subtle)] px-3 py-2 text-xs">
-                <span>{MICROCOPY.sheets.shakeScaleLabel}</span>
+                <span>{t('sheets.shakeScaleLabel')}</span>
                 <input
                   type="range"
                   min={0}
                   max={1.5}
                   step={0.1}
-                  aria-label={MICROCOPY.sheets.shakeScaleLabel}
+                  aria-label={t('sheets.shakeScaleLabel')}
                   value={settings.cameraShakeScale}
                   onChange={(e) => updateSettings({ cameraShakeScale: Number(e.target.value) })}
                   className="w-24 accent-[var(--color-accent-cyan)]"
@@ -557,11 +620,11 @@ export function SettingsDrawer() {
 
       {/* TAB 3: CONTROLS & KEYBOARD REMAPPING */}
       {activeTab === 'controls' && (
-        <div role="tabpanel" aria-label={MICROCOPY.sheets.tabControls} className="space-y-3">
+        <div role="tabpanel" aria-label={t('sheets.tabControls')} className="space-y-3">
           <div className="space-y-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3.5">
             <label className="block">
               <div className="flex justify-between text-xs text-[var(--color-ink-secondary)]">
-                <span>{MICROCOPY.sheets.sensitivityLabel}</span>
+                <span>{t('sheets.sensitivityLabel')}</span>
                 <span className="font-numeric">{settings.cameraSensitivity.toFixed(1)}x</span>
               </div>
               <input
@@ -578,10 +641,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-3">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.wakeLockLabel}
+                  {t('sheets.wakeLockLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.wakeLockHelp}
+                  {t('sheets.wakeLockHelp')}
                   {!wakeDiag.supported ? ' (Browser unsupported · safe no-op)' : ''}
                 </p>
               </div>
@@ -590,7 +653,7 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.wakeLockEnabled}
-                dataTip={MICROCOPY.tooltips.wakeLock}
+                dataTip={tip('wakeLock')}
                 onClick={() => {
                   const next = !settings.wakeLockEnabled;
                   updateSettings({ wakeLockEnabled: next });
@@ -605,20 +668,20 @@ export function SettingsDrawer() {
           <div className="space-y-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                {MICROCOPY.sheets.shortcutsTitle}
+                {t('sheets.shortcutsTitle')}
               </div>
               <TactileButton
                 variant="secondary"
                 size="sm"
                 data-testid="settings-reset-keys-btn"
-                dataTip={MICROCOPY.tooltips.resetKeybindings}
+                dataTip={tip('resetKeybindings')}
                 onClick={() => {
                   setListeningAction(null);
                   resetKeybindings();
                 }}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.sheets.resetDefaults}</span>
+                <span>{t('sheets.resetDefaults')}</span>
               </TactileButton>
             </div>
 
@@ -650,7 +713,7 @@ export function SettingsDrawer() {
                     >
                       <span className="font-numeric">
                         {isListening
-                          ? MICROCOPY.sheets.pressAnyKey
+                          ? t('sheets.pressAnyKey')
                           : formatKeyCode(settings.keybindings[item.action])}
                       </span>
                     </TactileButton>
@@ -664,11 +727,11 @@ export function SettingsDrawer() {
 
       {/* TAB 4: AUDIO & HAPTICS */}
       {activeTab === 'audio' && (
-        <div role="tabpanel" aria-label={MICROCOPY.sheets.tabAudio} className="space-y-3">
+        <div role="tabpanel" aria-label={t('sheets.tabAudio')} className="space-y-3">
           <div className="space-y-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3.5">
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                {MICROCOPY.sheets.muteLabel}
+                {t('sheets.muteLabel')}
               </span>
               <TactileButton
                 variant={settings.muted ? 'secondary' : 'primary'}
@@ -682,7 +745,7 @@ export function SettingsDrawer() {
 
             <label className="block">
               <div className="flex justify-between text-xs text-[var(--color-ink-secondary)]">
-                <span>{MICROCOPY.sheets.volumeLabel}</span>
+                <span>{t('sheets.volumeLabel')}</span>
                 <span className="font-numeric">{Math.round(settings.volume * 100)}%</span>
               </div>
               <input
@@ -699,10 +762,10 @@ export function SettingsDrawer() {
             <div className="flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-3">
               <div>
                 <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.sheets.hapticsLabel}
+                  {t('sheets.hapticsLabel')}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.sheets.hapticsHelp}
+                  {t('sheets.hapticsHelp')}
                 </p>
               </div>
               <TactileButton
@@ -710,7 +773,7 @@ export function SettingsDrawer() {
                 size="sm"
                 role="switch"
                 aria-checked={settings.hapticsEnabled}
-                dataTip={MICROCOPY.tooltips.haptics}
+                dataTip={tip('haptics')}
                 onClick={() => updateSettings({ hapticsEnabled: !settings.hapticsEnabled })}
               >
                 <span>{settings.hapticsEnabled ? 'On' : 'Off'}</span>
@@ -722,31 +785,31 @@ export function SettingsDrawer() {
 
       {/* TAB 5: SAVES & DEV */}
       {activeTab === 'saves' && (
-        <div role="tabpanel" aria-label={MICROCOPY.sheets.tabSaves} className="space-y-3">
+        <div role="tabpanel" aria-label={t('sheets.tabSaves')} className="space-y-3">
           {/* Optional $0 Firebase Spark Cloud Sync */}
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3.5">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
                 <Cloud className="h-4 w-4 text-[var(--color-accent-cyan)]" />
-                <span>{MICROCOPY.cloudSync.title}</span>
+                <span>{t('cloudSync.title')}</span>
               </div>
               <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
                 {settings.cloudAccountEmail
                   ? `Signed in: ${settings.cloudAccountEmail}`
                   : isCloudSyncConfigured()
-                    ? MICROCOPY.cloudSync.subtitle
-                    : MICROCOPY.cloudSync.notConfiguredTitle}
+                    ? t('cloudSync.subtitle')
+                    : t('cloudSync.notConfiguredTitle')}
               </p>
             </div>
             <TactileButton
               variant="secondary"
               size="sm"
               data-testid="open-cloud-sync-btn"
-              dataTip={MICROCOPY.tooltips.cloudSync}
+              dataTip={tip('cloudSync')}
               onClick={() => openCloudSyncModal()}
             >
               <Cloud className="h-3.5 w-3.5 text-[var(--color-accent-cyan)]" />
-              <span>{MICROCOPY.cloudSync.manageBtn}</span>
+              <span>{t('cloudSync.manageBtn')}</span>
             </TactileButton>
           </div>
 
@@ -756,10 +819,10 @@ export function SettingsDrawer() {
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
                   <Bell className="h-4 w-4 text-[var(--color-accent-solar)]" />
-                  <span>{MICROCOPY.reminders.title}</span>
+                  <span>{t('reminders.title')}</span>
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                  {MICROCOPY.reminders.subtitle}
+                  {t('reminders.subtitle')}
                 </p>
               </div>
               <TactileButton
@@ -768,7 +831,7 @@ export function SettingsDrawer() {
                 role="switch"
                 aria-checked={settings.notificationsEnabled}
                 data-testid="settings-reminders-toggle"
-                dataTip={MICROCOPY.tooltips.remindersToggle}
+                dataTip={tip('remindersToggle')}
                 onClick={() => void setNotificationsEnabled(!settings.notificationsEnabled)}
               >
                 <span>{settings.notificationsEnabled ? 'On' : 'Off'}</span>
@@ -783,34 +846,34 @@ export function SettingsDrawer() {
                     size="sm"
                     role="switch"
                     aria-checked={settings.notifyOnExpedition}
-                    dataTip={MICROCOPY.tooltips.remindersExpedition}
+                    dataTip={tip('remindersExpedition')}
                     onClick={() =>
                       updateSettings({ notifyOnExpedition: !settings.notifyOnExpedition })
                     }
                   >
-                    <span>{MICROCOPY.reminders.expeditionLabel}</span>
+                    <span>{t('reminders.expeditionLabel')}</span>
                   </TactileButton>
                   <TactileButton
                     variant={settings.notifyOnRefiner ? 'primary' : 'secondary'}
                     size="sm"
                     role="switch"
                     aria-checked={settings.notifyOnRefiner}
-                    dataTip={MICROCOPY.tooltips.remindersRefiner}
+                    dataTip={tip('remindersRefiner')}
                     onClick={() => updateSettings({ notifyOnRefiner: !settings.notifyOnRefiner })}
                   >
-                    <span>{MICROCOPY.reminders.refinerLabel}</span>
+                    <span>{t('reminders.refinerLabel')}</span>
                   </TactileButton>
                   <TactileButton
                     variant={settings.notifyOnOfflineCap ? 'primary' : 'secondary'}
                     size="sm"
                     role="switch"
                     aria-checked={settings.notifyOnOfflineCap}
-                    dataTip={MICROCOPY.tooltips.remindersOfflineCap}
+                    dataTip={tip('remindersOfflineCap')}
                     onClick={() =>
                       updateSettings({ notifyOnOfflineCap: !settings.notifyOnOfflineCap })
                     }
                   >
-                    <span>{MICROCOPY.reminders.offlineCapLabel}</span>
+                    <span>{t('reminders.offlineCapLabel')}</span>
                   </TactileButton>
                 </div>
                 <div className="flex items-center justify-end gap-2">
@@ -829,7 +892,7 @@ export function SettingsDrawer() {
                       pushToast('Scheduled opt-in reminder test (ID 1001)', 'success');
                     }}
                   >
-                    <span>{MICROCOPY.reminders.testBtn}</span>
+                    <span>{t('reminders.testBtn')}</span>
                   </TactileButton>
                   <TactileButton
                     variant="ghost"
@@ -840,7 +903,7 @@ export function SettingsDrawer() {
                       pushToast(MICROCOPY.notices.remindersDisabled, 'neutral');
                     }}
                   >
-                    <span>{MICROCOPY.reminders.cancelAllBtn}</span>
+                    <span>{t('reminders.cancelAllBtn')}</span>
                   </TactileButton>
                 </div>
               </div>
@@ -856,42 +919,66 @@ export function SettingsDrawer() {
               <Smartphone className="h-4 w-4 text-[var(--color-accent-bio)]" />
               <span>
                 {getPlatformKind() === 'android'
-                  ? MICROCOPY.platform.androidBadge
-                  : MICROCOPY.platform.webBadge}
+                  ? t('platform.androidBadge')
+                  : t('platform.webBadge')}
               </span>
             </div>
             <span className="text-[11px] text-[var(--color-ink-secondary)]">
               {getPlayBillingStatus().enabled
                 ? `Play Billing ${getPlayBillingStatus().targetLibraryVersion}`
-                : MICROCOPY.platform.billingNote}
+                : t('platform.billingNote')}
             </span>
           </div>
 
+          {/* Quick Pseudo-Locale Layout Test Toggle */}
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
             <div>
-              <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                {MICROCOPY.sheets.legalTitle}
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-primary)]">
+                <Globe2 className="h-4 w-4 text-[var(--color-accent-cyan)]" />
+                <span>{t('sheets.pseudoLocaleToggle')}</span>
               </div>
               <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                {MICROCOPY.sheets.legalSubtitle}
+                {t('sheets.pseudoLocaleHelp')}
               </p>
             </div>
             <TactileButton
-              variant="secondary"
+              variant={settings.locale === 'en-XA' ? 'primary' : 'secondary'}
               size="sm"
-              data-testid="open-credits-legal-btn"
-              dataTip={MICROCOPY.tooltips.legalTab}
-              onClick={() => useSimStore.getState().ui.openDrawer('legal')}
+              role="switch"
+              aria-checked={settings.locale === 'en-XA'}
+              data-testid="settings-pseudo-toggle"
+              dataTip={tip('languageSelect')}
+              onClick={() => setLocale(settings.locale === 'en-XA' ? 'en-US' : 'en-XA')}
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent-bio)]" />
-              <span>{MICROCOPY.sheets.openLegal}</span>
+              <span>{settings.locale === 'en-XA' ? 'en-XA On' : 'en-US'}</span>
             </TactileButton>
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
             <div>
               <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                {MICROCOPY.sheets.cleanUnusedLabel}
+                {t('sheets.legalTitle')}
+              </div>
+              <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+                {t('sheets.legalSubtitle')}
+              </p>
+            </div>
+            <TactileButton
+              variant="secondary"
+              size="sm"
+              data-testid="open-credits-legal-btn"
+              dataTip={tip('legalTab')}
+              onClick={() => useSimStore.getState().ui.openDrawer('legal')}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent-bio)]" />
+              <span>{t('sheets.openLegal')}</span>
+            </TactileButton>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
+            <div>
+              <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
+                {t('sheets.cleanUnusedLabel')}
               </div>
               <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
                 {(usage.filesBytes / (1024 * 1024)).toFixed(2)} MB across {usage.fileCount} files ·{' '}
@@ -902,23 +989,23 @@ export function SettingsDrawer() {
               variant="secondary"
               size="sm"
               data-testid="clean-unused-btn"
-              dataTip={MICROCOPY.tooltips.cleanUnused}
+              dataTip={tip('cleanUnused')}
               onClick={() => {
                 void cleanUnusedStorage().then(() => getVaultStorageUsageBytes().then(setUsage));
               }}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>{MICROCOPY.sheets.cleanUnusedBtn}</span>
+              <span>{t('sheets.cleanUnusedBtn')}</span>
             </TactileButton>
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5">
             <div>
               <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                {MICROCOPY.sheets.confirmResetLabel}
+                {t('sheets.confirmResetLabel')}
               </div>
               <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
-                {MICROCOPY.sheets.confirmResetHelp}
+                {t('sheets.confirmResetHelp')}
               </p>
             </div>
             <TactileButton
@@ -948,7 +1035,7 @@ export function SettingsDrawer() {
                   size="sm"
                   onClick={() => setConfirmResetStep(false)}
                 >
-                  <span>{MICROCOPY.hud.cancelAction}</span>
+                  <span>{t('hud.cancelAction')}</span>
                 </TactileButton>
                 <TactileButton
                   variant="danger"
@@ -977,7 +1064,7 @@ export function SettingsDrawer() {
                 }}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.sheets.resetColony}</span>
+                <span>{t('sheets.resetColony')}</span>
               </TactileButton>
             )}
           </div>
@@ -988,20 +1075,20 @@ export function SettingsDrawer() {
       <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3">
         <div>
           <div className="text-xs font-semibold text-[var(--color-ink-primary)]">
-            {MICROCOPY.qa.title}
+            {t('qa.title')}
           </div>
           <p className="text-[11px] text-[var(--color-ink-secondary)]">
-            {MICROCOPY.qa.subtitle}
+            {t('qa.subtitle')}
           </p>
         </div>
         <TactileButton
           variant="secondary"
           size="sm"
           data-testid="open-dev-qa-btn"
-          dataTip={MICROCOPY.tooltips.qaTab}
+          dataTip={tip('qaTab')}
           onClick={() => useSimStore.getState().ui.openDrawer('qa')}
         >
-          <span>{MICROCOPY.sheets.openQa}</span>
+          <span>{t('sheets.openQa')}</span>
         </TactileButton>
       </div>
     </div>

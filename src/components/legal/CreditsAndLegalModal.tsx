@@ -22,6 +22,7 @@ import {
   SHIPPED_NPM_BOM,
   verifyShellZero404Slots,
 } from '../../data/verifiedAssetBom';
+import { runCopyQualityAudit } from '../../services/copyQualityAuditor';
 import {
   compileAssetManifest,
   downloadAssetManifestJson,
@@ -34,6 +35,7 @@ import {
   getDisclosedOddsTables,
   runEthicsComplianceAudit,
 } from '../../services/ethicsComplianceGate';
+import { useI18n } from '../../services/i18n';
 import {
   type FirewallTier,
   LATE_2026_RED_LIST,
@@ -103,6 +105,7 @@ const FIREWALL_PRESETS: readonly {
 ];
 
 export function CreditsAndLegalModal() {
+  const { t, tip } = useI18n();
   const vaultAssets = useSimStore((s) => s.meta.vaultAssets);
   const lastManifestAuditAt = useSimStore((s) => s.meta.lastManifestAuditAt);
   const acknowledgedLegalTermsVersion = useSimStore(
@@ -154,12 +157,13 @@ export function CreditsAndLegalModal() {
     [],
   );
   const ethicsAudit = useMemo(() => runEthicsComplianceAudit(), []);
+  const copyAudit = useMemo(() => runCopyQualityAudit(), []);
 
   const tabs: { id: LegalHubTab; label: string }[] = [
-    { id: 'credits', label: MICROCOPY.legal.tabCredits },
-    { id: 'atlas', label: MICROCOPY.legal.tabAtlas },
-    { id: 'firewall', label: MICROCOPY.legal.tabFirewall },
-    { id: 'ethics', label: MICROCOPY.legal.tabEthics },
+    { id: 'credits', label: t('legal.tabCredits') },
+    { id: 'atlas', label: t('legal.tabAtlas') },
+    { id: 'firewall', label: t('legal.tabFirewall') },
+    { id: 'ethics', label: t('legal.tabEthics') },
   ];
 
   const handleSyncDb = async () => {
@@ -167,7 +171,7 @@ export function CreditsAndLegalModal() {
     setSyncedCount(res.syncedCount);
     recordManifestAudit();
     pushToast(
-      `${MICROCOPY.notices.licensesSynced} (${res.syncedCount} entries)`,
+      `${t('notices.licensesSynced')} (${res.syncedCount} entries)`,
       'success',
     );
   };
@@ -176,7 +180,7 @@ export function CreditsAndLegalModal() {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(notice);
     }
-    pushToast(MICROCOPY.notices.noticeCopied, 'success');
+    pushToast(t('notices.noticeCopied'), 'success');
   };
 
   return (
@@ -209,7 +213,7 @@ export function CreditsAndLegalModal() {
       {activeTab === 'credits' && (
         <div
           role="tabpanel"
-          aria-label={MICROCOPY.legal.tabCredits}
+          aria-label={t('legal.tabCredits')}
           className="space-y-3"
         >
           <div className="rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-3.5 space-y-2">
@@ -217,7 +221,7 @@ export function CreditsAndLegalModal() {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[var(--color-accent-bio)]" />
                 <span className="text-sm font-semibold text-[var(--color-ink-primary)]">
-                  {MICROCOPY.legal.zero404Title}
+                  {t('legal.zero404Title')}
                 </span>
               </div>
               <span className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2 py-0.5 font-numeric text-[11px] font-semibold text-[var(--color-accent-bio)]">
@@ -225,7 +229,7 @@ export function CreditsAndLegalModal() {
               </span>
             </div>
             <p className="text-xs text-[var(--color-ink-secondary)]">
-              {MICROCOPY.legal.zero404Sub} · Schema v{manifest.schemaVersion} ·{' '}
+              {t('legal.zero404Sub')} · Schema v{manifest.schemaVersion} ·{' '}
               {manifest.summaryStats.shippedNpmCount} Tier 1 packages ·{' '}
               {manifest.summaryStats.tier2VerifiedCount} verified Vault assets
             </p>
@@ -234,41 +238,41 @@ export function CreditsAndLegalModal() {
                 variant="primary"
                 size="sm"
                 data-testid="legal-download-credits-btn"
-                dataTip={MICROCOPY.tooltips.downloadCredits}
+                dataTip={tip('downloadCredits')}
                 onClick={() => {
                   downloadCreditsMarkdown(vaultAssets);
                   recordManifestAudit();
-                  pushToast(MICROCOPY.notices.creditsReady, 'success');
+                  pushToast(t('notices.creditsReady'), 'success');
                 }}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.legal.downloadCreditsBtn}</span>
+                <span>{t('legal.downloadCreditsBtn')}</span>
               </TactileButton>
 
               <TactileButton
                 variant="secondary"
                 size="sm"
                 data-testid="legal-download-manifest-btn"
-                dataTip={MICROCOPY.tooltips.downloadManifest}
+                dataTip={tip('downloadManifest')}
                 onClick={() => {
                   downloadAssetManifestJson(vaultAssets);
                   recordManifestAudit();
-                  pushToast(MICROCOPY.notices.manifestReady, 'success');
+                  pushToast(t('notices.manifestReady'), 'success');
                 }}
               >
                 <Download className="h-3.5 w-3.5 text-[var(--color-accent-cyan)]" />
-                <span>{MICROCOPY.legal.downloadManifestBtn}</span>
+                <span>{t('legal.downloadManifestBtn')}</span>
               </TactileButton>
 
               <TactileButton
                 variant="bio"
                 size="sm"
                 data-testid="legal-sync-dexie-btn"
-                dataTip={MICROCOPY.tooltips.syncLicenseDb}
+                dataTip={tip('syncLicenseDb')}
                 onClick={() => void handleSyncDb()}
               >
                 <Database className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.legal.syncDbBtn}</span>
+                <span>{t('legal.syncDbBtn')}</span>
               </TactileButton>
             </div>
             {(syncedCount !== null || lastManifestAuditAt) && (
@@ -628,9 +632,63 @@ export function CreditsAndLegalModal() {
       {activeTab === 'ethics' && (
         <div
           role="tabpanel"
-          aria-label={MICROCOPY.legal.tabEthics}
+          aria-label={t('legal.tabEthics')}
           className="space-y-3"
         >
+          {/* Phase 14 Automated 6-Gate Copy & Ethics Audit Card */}
+          <div
+            data-testid="legal-copy-audit-card"
+            className="rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-3.5 space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[var(--color-accent-bio)]" />
+                <span className="text-sm font-semibold text-[var(--color-ink-primary)]">
+                  {t('legal.copyAuditTitle')}
+                </span>
+              </div>
+              <span
+                data-testid="legal-copy-audit-badge"
+                className="rounded-lg bg-[var(--color-surface-base)] px-2 py-0.5 font-numeric text-[11px] font-semibold text-[var(--color-accent-bio)]"
+              >
+                {copyAudit.summary} · {t('legal.copyAuditPassBadge')}
+              </span>
+            </div>
+            <p className="text-xs text-[var(--color-ink-secondary)]">
+              {t('legal.copyAuditSubtitle')}
+            </p>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {copyAudit.gates.map((gate) => (
+                <div
+                  key={gate.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2.5 py-1.5 text-[11px]"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {gate.passed ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-bio)]" />
+                    ) : (
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-danger)]" />
+                    )}
+                    <span className="truncate font-semibold text-[var(--color-ink-primary)]">
+                      {gate.name}
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-numeric text-[10px] text-[var(--color-accent-bio)]">
+                    {gate.passed ? 'Pass' : `${gate.violations.length} issue`}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-[var(--color-ink-secondary)]">
+              <span className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2 py-0.5">
+                {t('legal.attributionPolyHaven')}
+              </span>
+              <span className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2 py-0.5">
+                {t('legal.attributionOpenverse')}
+              </span>
+            </div>
+          </div>
+
           <div className="rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -672,7 +730,7 @@ export function CreditsAndLegalModal() {
                 }}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.legal.acknowledgeBtn}</span>
+                <span>{t('legal.acknowledgeBtn')}</span>
               </TactileButton>
             </div>
           </div>

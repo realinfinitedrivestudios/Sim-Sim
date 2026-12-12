@@ -19,7 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { getAllMaterials, getMaterialDef } from '../../data/materialMatrix';
-import { MICROCOPY } from '../../data/microcopy';
+import { useI18n } from '../../services/i18n';
 import { useSimStore } from '../../store/useSimStore';
 import {
   LIGHTHOUSE_OFFLINE_CAP_SEC,
@@ -42,6 +42,7 @@ function formatSignedCredits(val: number): string {
 }
 
 export function EconomyDashboardDrawer() {
+  const { t, tip, formatNumber } = useI18n();
   const [tab, setTab] = useState<EconomyTab>('cashflow');
   const [routeToWorld, setRouteToWorld] = useState('');
   const [routeMatId, setRouteMatId] = useState('ferrite_dust');
@@ -125,7 +126,7 @@ export function EconomyDashboardDrawer() {
             <span>Credits</span>
           </div>
           <div className="mt-1 font-numeric text-base font-bold text-[var(--color-ink-primary)]">
-            {Math.round(credits).toLocaleString()}
+            {formatNumber(Math.round(credits))}
           </div>
           <div
             className={
@@ -144,7 +145,7 @@ export function EconomyDashboardDrawer() {
             <span>Blueprints</span>
           </div>
           <div className="mt-1 font-numeric text-base font-bold text-[var(--color-ink-primary)]">
-            {Math.round(blueprints).toLocaleString()}
+            {formatNumber(Math.round(blueprints))}
           </div>
           <div className="font-numeric text-[11px] text-[var(--color-accent-cyan)]">
             +{macro.blueprintsPerMin.toFixed(1)} BP/m
@@ -169,10 +170,10 @@ export function EconomyDashboardDrawer() {
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {(
           [
-            ['cashflow', MICROCOPY.economy.tabCashflow],
-            ['policies', MICROCOPY.economy.tabPolicies],
-            ['specialists', MICROCOPY.economy.tabSpecialists],
-            ['routes', MICROCOPY.economy.tabRoutesLoans],
+            ['cashflow', t('economy.tabCashflow')],
+            ['policies', t('economy.tabPolicies')],
+            ['specialists', t('economy.tabSpecialists')],
+            ['routes', t('economy.tabRoutesLoans')],
           ] as const
         ).map(([id, label]) => (
           <TactileButton
@@ -228,7 +229,7 @@ export function EconomyDashboardDrawer() {
               <div className="flex items-center justify-between text-[11px] text-[var(--color-ink-muted)]">
                 <span className="inline-flex items-center gap-1">
                   <Gauge className="h-3.5 w-3.5 text-[var(--color-accent-cyan)]" />
-                  {MICROCOPY.economy.bandwidth}
+                  {t('economy.bandwidth')}
                 </span>
                 <span className="font-numeric font-semibold text-[var(--color-ink-primary)]">
                   {Math.round(macro.bandwidthEfficiency * 100)}%
@@ -245,7 +246,7 @@ export function EconomyDashboardDrawer() {
             <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-bio)]">
                 <ArrowUpRight className="h-4 w-4" />
-                <span>{MICROCOPY.economy.topEarners}</span>
+                <span>{t('economy.topEarners')}</span>
               </div>
               <div className="mt-2 space-y-1.5">
                 {macro.topEarners.length === 0 ? (
@@ -271,7 +272,7 @@ export function EconomyDashboardDrawer() {
             <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-danger)]">
                 <ArrowDownRight className="h-4 w-4" />
-                <span>{MICROCOPY.economy.topDrains}</span>
+                <span>{t('economy.topDrains')}</span>
               </div>
               <div className="mt-2 space-y-1.5">
                 {macro.topDrains.length === 0 ? (
@@ -303,12 +304,12 @@ export function EconomyDashboardDrawer() {
                 Active bottlenecks ({macro.bottleneckIds.length})
               </span>
               <span className="text-[11px] text-[var(--color-ink-muted)]">
-                {MICROCOPY.economy.happiness}: {Math.round(macro.cityHappiness)}/100 ({macro.happinessMult}×)
+                {t('economy.happiness')}: {Math.round(macro.cityHappiness)}/100 ({macro.happinessMult}×)
               </span>
             </div>
             {macro.bottleneckIds.length === 0 ? (
               <p className="mt-2 text-xs text-[var(--color-accent-bio)]">
-                {MICROCOPY.economy.noBottlenecks}
+                {t('economy.noBottlenecks')}
               </p>
             ) : (
               <div className="mt-2 space-y-2">
@@ -332,10 +333,10 @@ export function EconomyDashboardDrawer() {
                         variant="secondary"
                         size="sm"
                         className="min-h-[38px] shrink-0 text-xs"
-                        dataTip={MICROCOPY.tooltips.bottleneckAlert}
+                        dataTip={tip('bottleneckAlert')}
                         onClick={() => focusBuilding(bId)}
                       >
-                        <span>{MICROCOPY.economy.fixBottleneck}</span>
+                        <span>{t('economy.fixBottleneck')}</span>
                       </TactileButton>
                     </div>
                   );
@@ -388,7 +389,7 @@ export function EconomyDashboardDrawer() {
             <div className="flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-ink-primary)]">
                 <Smile className="h-4 w-4 text-[var(--color-accent-bio)]" />
-                Citizen {MICROCOPY.economy.happiness}
+                {t('economy.happiness')}
               </span>
               <span className="font-numeric font-bold text-[var(--color-accent-bio)]">
                 {Math.round(macro.cityHappiness)} / 100 · {macro.happinessMult}× output
@@ -492,7 +493,7 @@ export function EconomyDashboardDrawer() {
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink-primary)]">
                   <Bot className="h-4 w-4 text-[var(--color-accent-cyan)]" />
-                  <span>Colony {MICROCOPY.economy.automator}</span>
+                  <span>{t('economy.automator')}</span>
                 </div>
                 <p className="text-[11px] text-[var(--color-ink-muted)]">
                   Optional helper rules running every 5 seconds
@@ -549,7 +550,7 @@ export function EconomyDashboardDrawer() {
             <div>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink-primary)]">
                 <Users className="h-4 w-4 text-[var(--color-accent-cyan)]" />
-                <span>{MICROCOPY.economy.resonanceSync}</span>
+                <span>{t('economy.resonanceSync')}</span>
               </div>
               <p className="text-[11px] text-[var(--color-ink-muted)]">
                 All specialists mirror your 3rd-highest level automatically
@@ -596,7 +597,7 @@ export function EconomyDashboardDrawer() {
                       onClick={() => trainSpecialist(sp.id)}
                     >
                       <span>
-                        {MICROCOPY.economy.trainSpecialist} ({trainCost} Cr)
+                        {t('economy.trainSpecialist')} ({formatNumber(trainCost)} Cr)
                       </span>
                     </TactileButton>
                   </div>
@@ -665,7 +666,7 @@ export function EconomyDashboardDrawer() {
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-ink-primary)]">
               <span className="inline-flex items-center gap-1.5">
                 <Radio className="h-4 w-4 text-[var(--color-accent-cyan)]" />
-                {MICROCOPY.economy.tradeRoutes} ({starportRoutes.length})
+                {t('economy.tradeRoutes')} ({starportRoutes.length})
               </span>
               <span className="font-numeric text-[var(--color-accent-bio)]">
                 +{Math.round(macro.starportCreditsPerMin)} Cr/m
@@ -737,7 +738,7 @@ export function EconomyDashboardDrawer() {
                     )
                   }
                 >
-                  <span>{MICROCOPY.economy.openRoute}</span>
+                  <span>{t('economy.openRoute')}</span>
                 </TactileButton>
               </div>
             </div>
@@ -790,7 +791,7 @@ export function EconomyDashboardDrawer() {
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-ink-primary)]">
               <span className="inline-flex items-center gap-1.5">
                 <Landmark className="h-4 w-4 text-[var(--color-accent-solar)]" />
-                Frontier {MICROCOPY.economy.loans}
+                {t('economy.loans')}
               </span>
               <span className="text-[11px] text-[var(--color-ink-muted)]">
                 Capped ≤ 35% gross · 0% early-pay fee
@@ -808,7 +809,7 @@ export function EconomyDashboardDrawer() {
                       {offer.label}
                     </div>
                     <div className="mt-0.5 font-numeric text-sm font-bold text-[var(--color-accent-solar)]">
-                      {offer.principal.toLocaleString()} Cr
+                      {formatNumber(offer.principal)} Cr
                     </div>
                     <div className="text-[10px] text-[var(--color-ink-muted)]">
                       +{offer.interestRatePct}% flat · {Math.round(offer.maxRepayShare * 100)}% cap
@@ -821,7 +822,7 @@ export function EconomyDashboardDrawer() {
                     disabled={activeLoans.length >= 2}
                     onClick={() => borrowLoan(offer.tier)}
                   >
-                    <span>{MICROCOPY.economy.borrow}</span>
+                    <span>{t('economy.borrow')}</span>
                   </TactileButton>
                 </div>
               ))}
@@ -836,10 +837,10 @@ export function EconomyDashboardDrawer() {
                   >
                     <div>
                       <div className="font-semibold text-[var(--color-ink-primary)]">
-                        Tier {loan.tier} Loan · {Math.ceil(loan.remaining).toLocaleString()} Cr left
+                        Tier {loan.tier} Loan · {formatNumber(Math.ceil(loan.remaining))} Cr left
                       </div>
                       <div className="text-[10px] text-[var(--color-ink-muted)]">
-                        Principal {loan.principal.toLocaleString()} Cr · Zero penalty early payoff
+                        Principal {formatNumber(loan.principal)} Cr · Zero penalty early payoff
                       </div>
                     </div>
                     <TactileButton
@@ -849,7 +850,7 @@ export function EconomyDashboardDrawer() {
                       disabled={credits <= 0}
                       onClick={() => repayLoan(loan.id)}
                     >
-                      <span>{MICROCOPY.economy.payOffFull}</span>
+                      <span>{t('economy.payOffFull')}</span>
                     </TactileButton>
                   </div>
                 ))}

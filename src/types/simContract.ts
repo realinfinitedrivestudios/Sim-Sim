@@ -4,8 +4,8 @@ import {
   mergeMaterialRecord,
 } from '../data/materialMatrix';
 
-export const CURRENT_SCHEMA_VERSION = 13;
-export const SAVE_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
+export const SAVE_SCHEMA_VERSION = 14;
 export const STARTER_PORTAL_CODE = 'SIM-0202-MZWR-0XM0-1QH2-20X7';
 
 export const ResourceIdSchema = z.enum([
@@ -594,6 +594,9 @@ export type TextScale = z.infer<typeof TextScaleSchema>;
 export const SheetHeightModeSchema = z.enum(['peek', 'half', 'full']);
 export type SheetHeightMode = z.infer<typeof SheetHeightModeSchema>;
 
+export const SupportedLocaleSchema = z.enum(['en-US', 'en-GB', 'en-XA']);
+export type SupportedLocale = z.infer<typeof SupportedLocaleSchema>;
+
 export const KeybindingActionSchema = z.enum([
   'togglePause',
   'toggleVisor',
@@ -676,6 +679,8 @@ export const UiAndSettingsSliceSchema = z.object({
   cloudSyncLastAt: z.number().nullable().default(null),
   cloudSyncLastHash: z.string().nullable().default(null),
   cloudAccountEmail: z.string().nullable().default(null),
+  locale: SupportedLocaleSchema.default('en-US'),
+  conciseTipsMode: z.boolean().default(false),
 });
 export const SettingsSchema = UiAndSettingsSliceSchema;
 export type SettingsState = z.infer<typeof SettingsSchema>;
@@ -1555,11 +1560,13 @@ export function createDefaultSettings(): SettingsState {
     cloudSyncLastAt: null,
     cloudSyncLastHash: null,
     cloudAccountEmail: null,
+    locale: 'en-US',
+    conciseTipsMode: false,
   };
 }
 
 /**
- * Forward-compatible save migration preserving 100% of v1..v12 fields into v13.
+ * Forward-compatible save migration preserving 100% of v1..v13 fields into v14.
  */
 export function migrateSave(raw: unknown): ColonySaveData | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -1620,6 +1627,16 @@ export function migrateSave(raw: unknown): ColonySaveData | null {
       typeof rawSettings.cloudAccountEmail === 'string'
         ? rawSettings.cloudAccountEmail
         : null,
+    locale:
+      rawSettings.locale === 'en-US' ||
+      rawSettings.locale === 'en-GB' ||
+      rawSettings.locale === 'en-XA'
+        ? rawSettings.locale
+        : defaultSettings.locale,
+    conciseTipsMode:
+      typeof rawSettings.conciseTipsMode === 'boolean'
+        ? rawSettings.conciseTipsMode
+        : defaultSettings.conciseTipsMode,
     keybindings: {
       ...DEFAULT_KEYBINDINGS,
       ...rawKeybindings,

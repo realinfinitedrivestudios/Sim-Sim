@@ -1,20 +1,13 @@
 import { Clock, Home, Play, Rocket, RotateCcw, Save } from 'lucide-react';
-import { MICROCOPY } from '../data/microcopy';
+import { useI18n } from '../services/i18n';
 import { useSimStore } from '../store/useSimStore';
 import { formatDecimal } from '../systems/economy';
 import type { ResourceId } from '../types/simContract';
 import { ResourceIcon } from './ResourceIcon';
 import { TactileButton } from './TactileButton';
 
-function formatAwayTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  if (mins < 60) return `${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return `${hrs}h ${rem}m`;
-}
-
 export function StatusModals() {
+  const { t, tp, formatDuration } = useI18n();
   const phase = useSimStore((s) => s.ui.phase);
   const activeSlotId = useSimStore((s) => s.world.activeSlotId);
   const buildingCount = useSimStore((s) => s.world.buildings.length);
@@ -36,14 +29,14 @@ export function StatusModals() {
         <section
           role="dialog"
           aria-modal="true"
-          aria-label={MICROCOPY.modals.pauseTitle}
+          aria-label={t('modals.pauseTitle')}
           className="w-full max-w-md rounded-[var(--radius-sheet)] border border-[var(--color-border-strong)] bg-[var(--color-surface-panel)] p-6 shadow-2xl"
         >
           <h2 className="font-display text-2xl font-bold text-[var(--color-ink-primary)]">
-            {MICROCOPY.modals.pauseTitle}
+            {t('modals.pauseTitle')}
           </h2>
           <p className="mt-1 text-sm text-[var(--color-ink-secondary)]">
-            {MICROCOPY.modals.pauseSubtitle}
+            {t('modals.pauseSubtitle')}
           </p>
 
           <div className="mt-5 grid grid-cols-3 gap-2.5">
@@ -51,19 +44,21 @@ export function StatusModals() {
               <div className="font-numeric text-lg font-bold text-[var(--color-ink-primary)]">
                 {buildingCount}
               </div>
-              <div className="text-[11px] text-[var(--color-ink-muted)]">Modules</div>
+              <div className="text-[11px] text-[var(--color-ink-muted)]">
+                {tp('hud.module', buildingCount)}
+              </div>
             </div>
             <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-center">
               <div className="font-numeric text-lg font-bold text-[var(--color-ink-primary)]">
                 {sprintsCompleted}
               </div>
-              <div className="text-[11px] text-[var(--color-ink-muted)]">Sprints</div>
+              <div className="text-[11px] text-[var(--color-ink-muted)]">{t('hud.sprintActive')}</div>
             </div>
             <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-center">
               <div className="font-numeric text-lg font-bold text-[var(--color-accent-starlight)]">
                 {formatDecimal(starlight)}
               </div>
-              <div className="text-[11px] text-[var(--color-ink-muted)]">Starlight</div>
+              <div className="text-[11px] text-[var(--color-ink-muted)]">{t('resources.starlight')}</div>
             </div>
           </div>
 
@@ -75,7 +70,7 @@ export function StatusModals() {
               onClick={() => setPhase('playing')}
             >
               <Play className="h-4 w-4 fill-current" />
-              <span>{MICROCOPY.modals.resume}</span>
+              <span>{t('modals.resume')}</span>
             </TactileButton>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -88,7 +83,7 @@ export function StatusModals() {
                 }}
               >
                 <Save className="h-4 w-4" />
-                <span>{MICROCOPY.modals.saveAndContinue}</span>
+                <span>{t('modals.saveAndContinue')}</span>
               </TactileButton>
 
               <TactileButton
@@ -97,7 +92,7 @@ export function StatusModals() {
                 onClick={() => resetColony()}
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>{MICROCOPY.modals.restartColony}</span>
+                <span>{t('modals.restartColony')}</span>
               </TactileButton>
             </div>
 
@@ -108,7 +103,7 @@ export function StatusModals() {
               onClick={() => setPhase('title')}
             >
               <Home className="h-4 w-4" />
-              <span>{MICROCOPY.modals.returnTitle}</span>
+              <span>{t('modals.returnTitle')}</span>
             </TactileButton>
           </div>
         </section>
@@ -125,8 +120,8 @@ export function StatusModals() {
           aria-modal="true"
           aria-label={
             sprintSummary.succeeded
-              ? MICROCOPY.modals.sprintVictoryTitle
-              : MICROCOPY.modals.sprintCompleteTitle
+              ? t('modals.sprintVictoryTitle')
+              : t('modals.sprintCompleteTitle')
           }
           className="w-full max-w-md rounded-[var(--radius-sheet)] border border-[var(--color-border-strong)] bg-[var(--color-surface-panel)] p-6 shadow-2xl"
         >
@@ -134,12 +129,12 @@ export function StatusModals() {
             <Rocket className="h-6 w-6 text-[var(--color-accent-solar)]" />
             <h2 className="font-display text-2xl font-bold text-[var(--color-ink-primary)]">
               {sprintSummary.succeeded
-                ? MICROCOPY.modals.sprintVictoryTitle
-                : MICROCOPY.modals.sprintCompleteTitle}
+                ? t('modals.sprintVictoryTitle')
+                : t('modals.sprintCompleteTitle')}
             </h2>
           </div>
           <p className="mt-1 text-sm text-[var(--color-ink-secondary)]">
-            {MICROCOPY.modals.sprintSubtitle}
+            {t('modals.sprintSubtitle')}
           </p>
 
           <div className="mt-5 grid grid-cols-3 gap-2.5">
@@ -147,11 +142,11 @@ export function StatusModals() {
               <div className="font-numeric text-base font-bold text-[var(--color-ink-primary)]">
                 {sprintSummary.quotaReached}/{sprintSummary.quotaTarget}
               </div>
-              <div className="text-[11px] text-[var(--color-ink-muted)]">Quota</div>
+              <div className="text-[11px] text-[var(--color-ink-muted)]">{t('hud.sprintQuota')}</div>
             </div>
             <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-center">
               <div className="font-numeric text-base font-bold text-[var(--color-ink-primary)]">
-                {sprintSummary.durationSec}s
+                {formatDuration(sprintSummary.durationSec)}
               </div>
               <div className="text-[11px] text-[var(--color-ink-muted)]">Elapsed</div>
             </div>
@@ -159,7 +154,7 @@ export function StatusModals() {
               <div className="inline-flex items-center gap-1 font-numeric text-base font-bold text-[var(--color-accent-starlight)]">
                 <ResourceIcon id="starlight" className="h-4 w-4" />+{sprintSummary.starlightEarned}
               </div>
-              <div className="text-[11px] text-[var(--color-ink-muted)]">Starlight</div>
+              <div className="text-[11px] text-[var(--color-ink-muted)]">{t('resources.starlight')}</div>
             </div>
           </div>
 
@@ -172,7 +167,7 @@ export function StatusModals() {
               onClick={() => closeSprintSummary(true)}
             >
               <Rocket className="h-4 w-4" />
-              <span>{MICROCOPY.modals.newSprint}</span>
+              <span>{t('modals.newSprint')}</span>
             </TactileButton>
             <TactileButton
               variant="secondary"
@@ -180,7 +175,7 @@ export function StatusModals() {
               className="flex-1"
               onClick={() => closeSprintSummary(false)}
             >
-              <span>{MICROCOPY.modals.returnColony}</span>
+              <span>{t('modals.returnColony')}</span>
             </TactileButton>
           </div>
         </section>
@@ -195,20 +190,20 @@ export function StatusModals() {
         <section
           role="dialog"
           aria-modal="true"
-          aria-label={MICROCOPY.modals.offlineTitle}
+          aria-label={t('modals.offlineTitle')}
           className="w-full max-w-md rounded-[var(--radius-sheet)] border border-[var(--color-border-strong)] bg-[var(--color-surface-panel)] p-6 shadow-2xl"
         >
           <div className="flex items-center gap-2 text-[var(--color-accent-orbital)]">
             <Clock className="h-5 w-5" />
             <span className="text-xs font-semibold">
-              Away {formatAwayTime(offlineReceipt.elapsedSec)}
+              {t('hud.awayLabel', { duration: formatDuration(offlineReceipt.elapsedSec) })}
             </span>
           </div>
           <h2 className="font-display mt-1 text-2xl font-bold text-[var(--color-ink-primary)]">
-            {MICROCOPY.modals.offlineTitle}
+            {t('modals.offlineTitle')}
           </h2>
           <p className="mt-1 text-sm text-[var(--color-ink-secondary)]">
-            {MICROCOPY.modals.offlineSubtitle}
+            {t('modals.offlineSubtitle')}
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -223,7 +218,7 @@ export function StatusModals() {
                     +{formatDecimal(v)}
                   </div>
                   <div className="text-[11px] text-[var(--color-ink-muted)]">
-                    {MICROCOPY.resources[k as ResourceId]}
+                    {t(`resources.${k}`)}
                   </div>
                 </div>
               </div>
@@ -235,7 +230,7 @@ export function StatusModals() {
                     +{formatDecimal(offlineReceipt.creditsGain ?? 0)} Cr
                   </div>
                   <div className="text-[11px] text-[var(--color-ink-muted)]">
-                    Net Credits ({offlineReceipt.worldsCount ?? 1} world{(offlineReceipt.worldsCount ?? 1) > 1 ? 's' : ''})
+                    Net Credits ({tp('hud.world', offlineReceipt.worldsCount ?? 1)})
                   </div>
                 </div>
               </div>
@@ -267,7 +262,7 @@ export function StatusModals() {
 
           {offlineReceipt.wasCapped && (
             <p className="mt-3 text-xs text-[var(--color-ink-muted)]">
-              Offline collection caps honestly at {offlineReceipt.offlineCapHours ?? 4} hours
+              {t('modals.offlineCappedNote', { hours: offlineReceipt.offlineCapHours ?? 4 })}
               {(offlineReceipt.offlineCapHours ?? 4) < 24
                 ? ' (build Archive Lighthouse for 24h)'
                 : ' (Archive Lighthouse active)'}
@@ -281,7 +276,7 @@ export function StatusModals() {
               className="w-full"
               onClick={() => collectOfflineReceipt()}
             >
-              <span>{MICROCOPY.modals.collectOffline}</span>
+              <span>{t('modals.collectOffline')}</span>
             </TactileButton>
           </div>
         </section>

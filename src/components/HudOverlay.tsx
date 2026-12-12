@@ -55,7 +55,7 @@ import {
   resolveBuildingCatalogEntry,
 } from '../data/catalogCompiler';
 import { AURA_METADATA, CATALOG_DOMAINS } from '../data/catalogDomains';
-import { MICROCOPY } from '../data/microcopy';
+import { useI18n } from '../services/i18n';
 import { useSimStore } from '../store/useSimStore';
 import { getAllDistrictStamps } from '../systems/districtStamps';
 import { MiniMusicPill } from './audio/MiniMusicPill';
@@ -94,13 +94,13 @@ const HEATMAP_CYCLE: HeatmapMode[] = [
   'fertility',
 ];
 
-const HEATMAP_LABEL: Record<HeatmapMode, string> = {
-  none: MICROCOPY.codex.heatmapOff,
-  thermal: MICROCOPY.codex.heatmapThermal,
-  power: MICROCOPY.codex.heatmapPower,
-  logistics: MICROCOPY.codex.heatmapLogistics,
-  mood: MICROCOPY.codex.heatmapMood,
-  fertility: MICROCOPY.codex.heatmapFertility,
+const HEATMAP_LABEL_KEY: Record<HeatmapMode, string> = {
+  none: 'codex.heatmapOff',
+  thermal: 'codex.heatmapThermal',
+  power: 'codex.heatmapPower',
+  logistics: 'codex.heatmapLogistics',
+  mood: 'codex.heatmapMood',
+  fertility: 'codex.heatmapFertility',
 };
 
 function formatCountdown(seconds: number): string {
@@ -111,6 +111,7 @@ function formatCountdown(seconds: number): string {
 }
 
 export function HudOverlay() {
+  const { t, tp, tip, formatNumber } = useI18n();
   const [goalsExpanded, setGoalsExpanded] = useState(false);
 
   const phase = useSimStore((s) => s.ui.phase);
@@ -237,17 +238,17 @@ export function HudOverlay() {
             variant="primary"
             size="sm"
             data-testid="hud-exit-focus-btn"
-            dataTip={MICROCOPY.tooltips.focusMode}
+            dataTip={tip('focusMode')}
             onClick={() => toggleFocusMode(false)}
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>{MICROCOPY.hud.gameMode}</span>
+            <span>{t('hud.gameMode')}</span>
           </TactileButton>
           <TactileButton
             variant="ghost"
             size="icon"
-            aria-label={MICROCOPY.hud.shortcuts}
-            dataTip={MICROCOPY.tooltips.shortcutsHelp}
+            aria-label={t('hud.shortcuts')}
+            dataTip={tip('shortcutsHelp')}
             onClick={() => toggleShortcutHelp(true)}
           >
             <Keyboard className="h-4 w-4" />
@@ -308,35 +309,35 @@ export function HudOverlay() {
     tip: string;
     icon: typeof Hammer;
   }[] = [
-    { tab: 'build', label: MICROCOPY.tabs.build, tip: MICROCOPY.tooltips.buildTab, icon: Hammer },
-    { tab: 'terraform', label: MICROCOPY.tabs.terraform, shortLabel: MICROCOPY.tabs.terraformShort, tip: MICROCOPY.tooltips.terraformTab, icon: Layers },
-    { tab: 'craft', label: MICROCOPY.tabs.craft, tip: MICROCOPY.tooltips.craftTab, icon: Wrench },
-    { tab: 'refiner', label: MICROCOPY.tabs.refiner, shortLabel: MICROCOPY.tabs.refinerShort, tip: MICROCOPY.tooltips.refinerTab, icon: Flame },
-    { tab: 'economy', label: MICROCOPY.tabs.economy, shortLabel: MICROCOPY.tabs.economyShort, tip: MICROCOPY.tooltips.economyTab, icon: TrendingUp },
-    { tab: 'market', label: MICROCOPY.tabs.market, shortLabel: MICROCOPY.tabs.marketShort, tip: MICROCOPY.tooltips.marketTab, icon: Store },
-    { tab: 'fleet', label: MICROCOPY.tabs.fleet, tip: MICROCOPY.tooltips.fleetTab, icon: Compass },
-    { tab: 'hangar', label: MICROCOPY.tabs.hangar, shortLabel: MICROCOPY.tabs.hangarShort, tip: MICROCOPY.tooltips.hangarTab, icon: Car },
-    { tab: 'tools', label: MICROCOPY.tabs.tools, shortLabel: MICROCOPY.tabs.toolsShort, tip: MICROCOPY.tooltips.toolsTab, icon: Crosshair },
-    { tab: 'sprint', label: MICROCOPY.tabs.sprint, tip: MICROCOPY.tooltips.sprintTab, icon: Rocket },
-    { tab: 'meta', label: MICROCOPY.tabs.meta, tip: MICROCOPY.tooltips.metaTab, icon: Sparkles },
-    { tab: 'constellation', label: MICROCOPY.tabs.constellation, shortLabel: MICROCOPY.tabs.constellationShort, tip: MICROCOPY.tooltips.constellationTab, icon: Star },
-    { tab: 'atlas', label: MICROCOPY.tabs.atlas, shortLabel: MICROCOPY.tabs.atlasShort, tip: MICROCOPY.tooltips.atlasTab, icon: BookOpen },
-    { tab: 'starmap', label: MICROCOPY.tabs.starmap, shortLabel: MICROCOPY.tabs.starmapShort, tip: MICROCOPY.tooltips.starmapTab, icon: Globe },
-    { tab: 'portal', label: MICROCOPY.tabs.portal, shortLabel: MICROCOPY.tabs.portalShort, tip: MICROCOPY.tooltips.portalTab, icon: Radio },
-    { tab: 'search', label: MICROCOPY.tabs.search, tip: MICROCOPY.tooltips.searchTab, icon: Search },
-    { tab: 'vault', label: MICROCOPY.tabs.vault, tip: MICROCOPY.tooltips.vaultTab, icon: Archive },
-    { tab: 'notes', label: MICROCOPY.tabs.notes, tip: MICROCOPY.tooltips.notesTab, icon: StickyNote },
-    { tab: 'music', label: MICROCOPY.tabs.music, tip: MICROCOPY.tooltips.musicTab, icon: Music2 },
+    { tab: 'build', label: t('tabs.build'), tip: tip('buildTab'), icon: Hammer },
+    { tab: 'terraform', label: t('tabs.terraform'), shortLabel: t('tabs.terraformShort'), tip: tip('terraformTab'), icon: Layers },
+    { tab: 'craft', label: t('tabs.craft'), tip: tip('craftTab'), icon: Wrench },
+    { tab: 'refiner', label: t('tabs.refiner'), shortLabel: t('tabs.refinerShort'), tip: tip('refinerTab'), icon: Flame },
+    { tab: 'economy', label: t('tabs.economy'), shortLabel: t('tabs.economyShort'), tip: tip('economyTab'), icon: TrendingUp },
+    { tab: 'market', label: t('tabs.market'), shortLabel: t('tabs.marketShort'), tip: tip('marketTab'), icon: Store },
+    { tab: 'fleet', label: t('tabs.fleet'), tip: tip('fleetTab'), icon: Compass },
+    { tab: 'hangar', label: t('tabs.hangar'), shortLabel: t('tabs.hangarShort'), tip: tip('hangarTab'), icon: Car },
+    { tab: 'tools', label: t('tabs.tools'), shortLabel: t('tabs.toolsShort'), tip: tip('toolsTab'), icon: Crosshair },
+    { tab: 'sprint', label: t('tabs.sprint'), tip: tip('sprintTab'), icon: Rocket },
+    { tab: 'meta', label: t('tabs.meta'), tip: tip('metaTab'), icon: Sparkles },
+    { tab: 'constellation', label: t('tabs.constellation'), shortLabel: t('tabs.constellationShort'), tip: tip('constellationTab'), icon: Star },
+    { tab: 'atlas', label: t('tabs.atlas'), shortLabel: t('tabs.atlasShort'), tip: tip('atlasTab'), icon: BookOpen },
+    { tab: 'starmap', label: t('tabs.starmap'), shortLabel: t('tabs.starmapShort'), tip: tip('starmapTab'), icon: Globe },
+    { tab: 'portal', label: t('tabs.portal'), shortLabel: t('tabs.portalShort'), tip: tip('portalTab'), icon: Radio },
+    { tab: 'search', label: t('tabs.search'), tip: tip('searchTab'), icon: Search },
+    { tab: 'vault', label: t('tabs.vault'), tip: tip('vaultTab'), icon: Archive },
+    { tab: 'notes', label: t('tabs.notes'), tip: tip('notesTab'), icon: StickyNote },
+    { tab: 'music', label: t('tabs.music'), tip: tip('musicTab'), icon: Music2 },
   ];
 
   const weatherLabel =
     weatherState === 'storm'
-      ? MICROCOPY.hud.stormActive
+      ? t('hud.stormActive')
       : weatherState === 'gathering'
-        ? `${MICROCOPY.hud.stormIncoming} ${stormWarningSec}s`
+        ? `${t('hud.stormIncoming')} ${stormWarningSec}s`
         : weatherState === 'clearing'
-          ? MICROCOPY.hud.weatherClearing
-          : MICROCOPY.hud.weatherClear;
+          ? t('hud.weatherClearing')
+          : t('hud.weatherClear');
 
   const cycleHeatmap = () => {
     const idx = HEATMAP_CYCLE.indexOf(activeHeatmap);
@@ -379,7 +380,7 @@ export function HudOverlay() {
                     {formatDecimal(resources.starlight)}
                   </div>
                   <div className="hidden text-[10px] text-[var(--color-ink-muted)] sm:block">
-                    {MICROCOPY.resources.starlight}
+                    {t('resources.starlight')}
                   </div>
                 </div>
               </div>
@@ -402,7 +403,7 @@ export function HudOverlay() {
                       : 'hidden text-[10px] font-medium text-[var(--color-accent-danger)] sm:block'
                   }
                 >
-                  {powerSurplus ? MICROCOPY.hud.powerSurplus : MICROCOPY.hud.powerDeficit}
+                  {powerSurplus ? t('hud.powerSurplus') : t('hud.powerDeficit')}
                 </div>
               </div>
             </div>
@@ -412,14 +413,14 @@ export function HudOverlay() {
               variant="ghost"
               size="sm"
               data-testid="hud-cashflow-pill"
-              dataTip={MICROCOPY.tooltips.cashflowPill}
+              dataTip={tip('cashflowPill')}
               onClick={() => openDrawer('economy')}
               className="min-h-[32px] shrink-0 border-0 border-l border-[var(--color-border-subtle)] bg-transparent pl-2 pr-1 text-left shadow-none active:shadow-none sm:min-h-[34px] sm:pl-3"
             >
               <Coins className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-solar)] sm:h-4 sm:w-4" />
               <div className="leading-tight">
                 <div className="font-numeric text-[11px] font-semibold text-[var(--color-ink-primary)] sm:text-xs">
-                  {Math.round(credits).toLocaleString()} Cr
+                  {formatNumber(Math.round(credits))} Cr
                 </div>
                 <div
                   className={
@@ -445,7 +446,7 @@ export function HudOverlay() {
             <TactileButton
               variant="ghost"
               size="sm"
-              dataTip={MICROCOPY.tooltips.portalTab}
+              dataTip={tip('portalTab')}
               onClick={() => openDrawer('portal')}
               className="min-h-[28px] shrink-0 border-0 bg-transparent px-1 py-0.5 text-[11px] font-semibold shadow-none active:shadow-none sm:min-h-[30px]"
             >
@@ -480,7 +481,7 @@ export function HudOverlay() {
             <span className="flex items-center gap-2 border-l border-[var(--color-border-subtle)] pl-2.5">
               <span
                 className="inline-flex items-center gap-1"
-                data-tip={`${MICROCOPY.hud.lifeSupport} ${Math.round(survival.lifeSupport)}%`}
+                data-tip={`${t('hud.lifeSupport')} ${Math.round(survival.lifeSupport)}%`}
               >
                 <HeartPulse className="h-3 w-3 text-[var(--color-accent-bio)]" />
                 <span className="h-1.5 w-9 overflow-hidden rounded-full bg-[var(--color-surface-base)]">
@@ -493,7 +494,7 @@ export function HudOverlay() {
 
               <span
                 className="inline-flex items-center gap-1"
-                data-tip={`${MICROCOPY.hud.hazardShield} ${Math.round(survival.hazardShield)}%`}
+                data-tip={`${t('hud.hazardShield')} ${Math.round(survival.hazardShield)}%`}
               >
                 <Shield className="h-3 w-3 text-[var(--color-accent-cyan)]" />
                 <span className="h-1.5 w-9 overflow-hidden rounded-full bg-[var(--color-surface-base)]">
@@ -511,7 +512,7 @@ export function HudOverlay() {
                     : 'hidden text-[10px] font-semibold text-[var(--color-accent-solar)] sm:inline'
                 }
               >
-                {survival.inSafeHabitat ? MICROCOPY.hud.safeHabitat : MICROCOPY.hud.openWilds}
+                {survival.inSafeHabitat ? t('hud.safeHabitat') : t('hud.openWilds')}
               </span>
             </span>
 
@@ -520,7 +521,7 @@ export function HudOverlay() {
               variant="ghost"
               size="sm"
               data-testid="hud-heatmap-btn"
-              dataTip={MICROCOPY.tooltips.heatmapToggle}
+              dataTip={tip('heatmapToggle')}
               onClick={cycleHeatmap}
               className={
                 activeHeatmap !== 'none'
@@ -529,7 +530,7 @@ export function HudOverlay() {
               }
             >
               <Thermometer className="h-3 w-3" />
-              <span>{HEATMAP_LABEL[activeHeatmap]}</span>
+              <span>{t(HEATMAP_LABEL_KEY[activeHeatmap])}</span>
             </TactileButton>
 
             {/* Clickable Bottleneck Alert Badge (jumps camera to jammed building) */}
@@ -538,12 +539,12 @@ export function HudOverlay() {
                 variant="ghost"
                 size="sm"
                 data-testid="hud-bottleneck-badge"
-                dataTip={MICROCOPY.tooltips.bottleneckAlert}
+                dataTip={tip('bottleneckAlert')}
                 onClick={() => focusBuilding(bottleneckIds[0]!)}
                 className="min-h-[30px] border-0 border-l border-[var(--color-border-subtle)] bg-transparent pl-2.5 pr-1 text-[11px] font-semibold text-[var(--color-accent-danger)] shadow-none active:shadow-none hover:underline"
               >
                 <AlertTriangle className="h-3 w-3" />
-                <span>{bottleneckIds.length} alert{bottleneckIds.length > 1 ? 's' : ''}</span>
+                <span>{tp('hud.alert', bottleneckIds.length)}</span>
               </TactileButton>
             )}
 
@@ -552,7 +553,7 @@ export function HudOverlay() {
               variant="ghost"
               size="sm"
               data-testid="hud-goal-chip"
-              dataTip={MICROCOPY.tooltips.goalChip}
+              dataTip={tip('goalChip')}
               onClick={() => setGoalsExpanded((v) => !v)}
               className="min-h-[30px] border-0 border-l border-[var(--color-border-subtle)] bg-transparent pl-2.5 pr-1 text-[11px] font-medium text-[var(--color-accent-cyan)] shadow-none active:shadow-none hover:text-[var(--color-ink-primary)]"
             >
@@ -566,7 +567,7 @@ export function HudOverlay() {
                 variant="ghost"
                 size="sm"
                 data-testid="hud-vault-synergy-badge"
-                dataTip={MICROCOPY.tooltips.vaultTab}
+                dataTip={tip('vaultTab')}
                 onClick={() => openDrawer('vault')}
                 className="min-h-[30px] border-0 border-l border-[var(--color-border-subtle)] bg-transparent pl-2.5 pr-1 font-numeric text-[11px] font-semibold text-[var(--color-accent-solar)] shadow-none active:shadow-none hover:underline"
               >
@@ -608,8 +609,8 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] shrink-0 sm:min-h-[48px] sm:min-w-[48px]"
             data-testid="hud-focus-mode-btn"
-            aria-label={MICROCOPY.hud.focusMode}
-            dataTip={MICROCOPY.tooltips.focusMode}
+            aria-label={t('hud.focusMode')}
+            dataTip={tip('focusMode')}
             onClick={() => toggleFocusMode(true)}
           >
             <EyeOff className="h-4 w-4" />
@@ -620,8 +621,8 @@ export function HudOverlay() {
             size="icon"
             className="hidden min-h-[40px] min-w-[40px] shrink-0 sm:inline-flex sm:min-h-[48px] sm:min-w-[48px]"
             data-testid="hud-shortcuts-btn"
-            aria-label={MICROCOPY.hud.shortcuts}
-            dataTip={MICROCOPY.tooltips.shortcutsHelp}
+            aria-label={t('hud.shortcuts')}
+            dataTip={tip('shortcutsHelp')}
             onClick={() => toggleShortcutHelp(true)}
           >
             <Keyboard className="h-4 w-4" />
@@ -632,8 +633,8 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px]"
             data-testid="hud-photo-mode-btn"
-            aria-label={MICROCOPY.photo.title}
-            dataTip={MICROCOPY.tooltips.photoMode}
+            aria-label={t('photo.title')}
+            dataTip={tip('photoMode')}
             onClick={() => togglePhotoMode(true)}
           >
             <Camera className="h-4 w-4" />
@@ -644,7 +645,7 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px]"
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            dataTip={MICROCOPY.tooltips.muteToggle}
+            dataTip={tip('muteToggle')}
             onClick={() => toggleMute()}
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -655,8 +656,8 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px]"
             active={activeDrawer === 'saves'}
-            aria-label={MICROCOPY.tabs.saves}
-            dataTip={MICROCOPY.tooltips.savesTab}
+            aria-label={t('tabs.saves')}
+            dataTip={tip('savesTab')}
             onClick={() => openDrawer('saves')}
           >
             <FolderOpen className="h-4 w-4" />
@@ -667,8 +668,8 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px]"
             active={activeDrawer === 'settings'}
-            aria-label={MICROCOPY.tabs.settings}
-            dataTip={MICROCOPY.tooltips.settingsTab}
+            aria-label={t('tabs.settings')}
+            dataTip={tip('settingsTab')}
             onClick={() => openDrawer('settings')}
           >
             <Settings className="h-4 w-4" />
@@ -679,7 +680,7 @@ export function HudOverlay() {
             size="icon"
             className="min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px]"
             aria-label="Pause simulation"
-            dataTip={MICROCOPY.tooltips.pauseToggle}
+            dataTip={tip('pauseToggle')}
             onClick={() => setPhase('paused')}
           >
             <Pause className="h-4 w-4" />
@@ -695,7 +696,7 @@ export function HudOverlay() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between text-xs font-medium">
               <span className="text-[var(--color-ink-primary)]">
-                {MICROCOPY.hud.sprintActive} #{sprint.sprintNumber}
+                {t('hud.sprintActive')} #{sprint.sprintNumber}
               </span>
               <span className="font-numeric text-[var(--color-accent-solar)]">
                 {Math.round(sprint.quotaCurrent)} / {Math.round(sprint.quotaTarget)} ·{' '}
@@ -717,7 +718,7 @@ export function HudOverlay() {
               size="sm"
               onClick={() => openDrawer('sprint')}
             >
-              {MICROCOPY.hud.sprintAnomalyReady}
+              {t('hud.sprintAnomalyReady')}
             </TactileButton>
           )}
         </div>
@@ -748,16 +749,16 @@ export function HudOverlay() {
           <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-[var(--color-accent-cyan)] bg-[var(--color-surface-panel)] px-3 py-1.5 shadow-lg">
             <Ghost className="h-4 w-4 text-[var(--color-accent-cyan)]" />
             <span className="font-numeric text-xs font-semibold text-[var(--color-ink-primary)]">
-              {ghostCount} ghost blueprint{ghostCount > 1 ? 's' : ''} planned
+              {tp('hud.ghost', ghostCount)}
             </span>
             <TactileButton
               variant="bio"
               size="sm"
               data-testid="hud-build-ghosts-btn"
-              dataTip={MICROCOPY.tooltips.buildGhosts}
+              dataTip={tip('buildGhosts')}
               onClick={() => buildAllGhosts()}
             >
-              <span>{MICROCOPY.hud.buildGhosts}</span>
+              <span>{t('hud.buildGhosts')}</span>
             </TactileButton>
           </div>
         )}
@@ -767,13 +768,13 @@ export function HudOverlay() {
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-panel)] px-3.5 py-2 shadow-xl">
             <span className="text-xs font-semibold text-[var(--color-ink-primary)]">
               {movingBuildingId
-                ? MICROCOPY.hud.moveHint
+                ? t('hud.moveHint')
                 : activeStamp
-                  ? `${activeStamp.name} (${activeStamp.items.length}) · ${MICROCOPY.hud.stampHint}`
+                  ? `${activeStamp.name} (${activeStamp.items.length}) · ${t('hud.stampHint')}`
                   : activePlacementEntry
-                    ? `${activePlacementEntry.name} · ${MICROCOPY.hud.placeHint}`
+                    ? `${activePlacementEntry.name} · ${t('hud.placeHint')}`
                     : placementType
-                      ? `${BUILDING_CATALOG[placementType].name} · ${MICROCOPY.hud.placeHint}`
+                      ? `${BUILDING_CATALOG[placementType].name} · ${t('hud.placeHint')}`
                       : ''}
             </span>
 
@@ -781,11 +782,11 @@ export function HudOverlay() {
               <TactileButton
                 variant="secondary"
                 size="sm"
-                dataTip={MICROCOPY.tooltips.rotate90}
+                dataTip={tip('rotate90')}
                 onClick={() => rotateStamp90(1)}
               >
                 <RotateCw className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.hud.rotateBuilding}</span>
+                <span>{t('hud.rotateBuilding')}</span>
               </TactileButton>
             )}
 
@@ -793,11 +794,11 @@ export function HudOverlay() {
               <TactileButton
                 variant={placementGhostMode ? 'bio' : 'secondary'}
                 size="sm"
-                dataTip={MICROCOPY.tooltips.ghostToggle}
+                dataTip={tip('ghostToggle')}
                 onClick={() => togglePlacementGhostMode()}
               >
                 <Ghost className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.hud.ghostMode}</span>
+                <span>{t('hud.ghostMode')}</span>
               </TactileButton>
             )}
 
@@ -807,7 +808,7 @@ export function HudOverlay() {
                 size="sm"
                 onClick={() => quickDropStamp(activeStamp.id)}
               >
-                <span>{MICROCOPY.codex.stampDropHere}</span>
+                <span>{t('codex.stampDropHere')}</span>
               </TactileButton>
             )}
 
@@ -815,12 +816,12 @@ export function HudOverlay() {
               <TactileButton
                 variant="primary"
                 size="sm"
-                dataTip={MICROCOPY.tooltips.quickPlace}
+                dataTip={tip('quickPlace')}
                 onClick={() =>
                   quickPlaceCatalogBuilding(activePlacementEntry.id, placementGhostMode)
                 }
               >
-                <span>{MICROCOPY.hud.quickPlace}</span>
+                <span>{t('hud.quickPlace')}</span>
               </TactileButton>
             )}
 
@@ -828,10 +829,10 @@ export function HudOverlay() {
               <TactileButton
                 variant="primary"
                 size="sm"
-                dataTip={MICROCOPY.tooltips.quickPlace}
+                dataTip={tip('quickPlace')}
                 onClick={() => quickPlaceBuilding(placementType)}
               >
-                <span>{MICROCOPY.hud.quickPlace}</span>
+                <span>{t('hud.quickPlace')}</span>
               </TactileButton>
             )}
 
@@ -846,7 +847,7 @@ export function HudOverlay() {
               }}
             >
               <X className="h-3.5 w-3.5" />
-              <span>{MICROCOPY.hud.cancelAction}</span>
+              <span>{t('hud.cancelAction')}</span>
             </TactileButton>
           </div>
         )}
@@ -864,7 +865,7 @@ export function HudOverlay() {
               className="min-h-[32px] px-2.5 text-xs"
               onClick={() => setExocraftDriving(false)}
             >
-              {MICROCOPY.hangar.exitCraft}
+              {t('hangar.exitCraft')}
             </TactileButton>
           </div>
         )}
@@ -916,7 +917,7 @@ export function HudOverlay() {
                   <span>
                     · x1:{' '}
                     {Object.entries(bulkPlans.x1.cost)
-                      .map(([k, v]) => `${formatDecimal(v)} ${MICROCOPY.resources[k as ResourceId]}`)
+                      .map(([k, v]) => `${formatDecimal(v)} ${t(`resources.${k}`)}`)
                       .join(' · ')}
                   </span>
                 )}
@@ -957,22 +958,22 @@ export function HudOverlay() {
                 variant="secondary"
                 size="sm"
                 className="min-h-[38px] px-2 text-xs"
-                dataTip={MICROCOPY.tooltips.moveBuilding}
+                dataTip={tip('moveBuilding')}
                 onClick={() => startMoveBuilding(selectedBuilding.id)}
               >
                 <Move className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.hud.moveBuilding}</span>
+                <span>{t('hud.moveBuilding')}</span>
               </TactileButton>
 
               <TactileButton
                 variant="secondary"
                 size="sm"
                 className="min-h-[38px] px-2 text-xs"
-                dataTip={MICROCOPY.tooltips.saveStamp}
+                dataTip={tip('saveStamp')}
                 onClick={() => saveAreaAsStamp(selectedBuilding.id)}
               >
                 <Save className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.hud.saveStamp}</span>
+                <span>{t('hud.saveStamp')}</span>
               </TactileButton>
 
               <TactileButton
@@ -980,11 +981,11 @@ export function HudOverlay() {
                 size="sm"
                 className="min-h-[38px] px-2 text-xs"
                 data-testid="inspector-add-note-btn"
-                dataTip={MICROCOPY.tooltips.attachNote}
+                dataTip={tip('attachNote')}
                 onClick={() => openDrawer('notes')}
               >
                 <StickyNote className="h-3.5 w-3.5" />
-                <span>{MICROCOPY.hud.addNote}</span>
+                <span>{t('hud.addNote')}</span>
               </TactileButton>
 
               {selectedBuilding.id !== 'spire-origin' && (
@@ -996,7 +997,7 @@ export function HudOverlay() {
                   onClick={() => dismantleBuilding(selectedBuilding.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-[var(--color-accent-danger)]" />
-                  <span>{MICROCOPY.hud.dismantleBuilding}</span>
+                  <span>{t('hud.dismantleBuilding')}</span>
                 </TactileButton>
               )}
 
@@ -1026,11 +1027,11 @@ export function HudOverlay() {
             active={visorActive}
             data-testid="hud-scan-btn"
             className="min-h-[44px] min-w-[52px] shrink-0 flex-col gap-0.5 px-2 py-1 text-[10px] leading-none sm:min-h-[44px] sm:min-w-0 sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs"
-            dataTip={MICROCOPY.tooltips.scanTab}
+            dataTip={tip('scanTab')}
             onClick={() => toggleVisor()}
           >
             <ScanSearch className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-            <span>{MICROCOPY.tabs.scan}</span>
+            <span>{t('tabs.scan')}</span>
           </TactileButton>
 
           {dockItems
@@ -1088,11 +1089,11 @@ export function HudOverlay() {
           size="sm"
           className="min-h-[36px] shrink-0 px-2.5 text-xs"
           data-testid="undo-delete-btn"
-          dataTip={MICROCOPY.tooltips.undoDelete}
+          dataTip={tip('undoDelete')}
           onClick={() => triggerUndo()}
         >
           <Undo2 className="h-3.5 w-3.5" />
-          <span>{MICROCOPY.hud.undoAction}</span>
+          <span>{t('hud.undoAction')}</span>
         </TactileButton>
         <TactileButton
           variant="ghost"

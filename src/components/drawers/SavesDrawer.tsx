@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Download, FileText, FolderDown, Save, Trash2, Upload } from 'lucide-react';
-import { MICROCOPY } from '../../data/microcopy';
+import { useI18n } from '../../services/i18n';
 import {
   downloadJsonBackup,
   exportColonyPdfDossier,
@@ -10,6 +10,7 @@ import { useSimStore } from '../../store/useSimStore';
 import { TactileButton } from '../TactileButton';
 
 export function SavesDrawer() {
+  const { t, tp, tip, formatDate } = useI18n();
   const slots = useSimStore((s) => s.ui.slots);
   const activeSlotId = useSimStore((s) => s.world.activeSlotId);
   const saveToSlot = useSimStore((s) => s.ui.saveToSlot);
@@ -24,13 +25,13 @@ export function SavesDrawer() {
   const handleExportPdf = () => {
     const snap = buildSaveSnapshot();
     exportColonyPdfDossier(snap);
-    pushToast(MICROCOPY.notices.pdfReady, 'success');
+    pushToast(t('notices.pdfReady'), 'success');
   };
 
   const handleExportJson = () => {
     const snap = buildSaveSnapshot();
     downloadJsonBackup(snap);
-    pushToast(MICROCOPY.notices.jsonReady, 'success');
+    pushToast(t('notices.jsonReady'), 'success');
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -39,7 +40,7 @@ export function SavesDrawer() {
     const text = await file.text();
     const migrated = parseJsonBackup(text);
     if (!migrated) {
-      pushToast(MICROCOPY.notices.jsonInvalid, 'warning');
+      pushToast(t('notices.jsonInvalid'), 'warning');
       return;
     }
     await importSaveData(migrated);
@@ -70,8 +71,8 @@ export function SavesDrawer() {
                 </div>
                 {summary ? (
                   <p className="mt-0.5 font-numeric text-xs text-[var(--color-ink-secondary)]">
-                    {summary.seed} · {summary.buildingCount} modules · {summary.sprintsCompleted}{' '}
-                    sprints · {new Date(summary.savedAt).toLocaleTimeString()}
+                    {summary.seed} · {tp('hud.module', summary.buildingCount)} · {summary.sprintsCompleted}{' '}
+                    sprints · {formatDate(summary.savedAt)}
                   </p>
                 ) : (
                   <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">Empty slot</p>
@@ -86,7 +87,7 @@ export function SavesDrawer() {
                   onClick={() => void saveToSlot(slotId)}
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>{MICROCOPY.sheets.saveNow}</span>
+                  <span>{t('sheets.saveNow')}</span>
                 </TactileButton>
 
                 {summary && (
@@ -98,7 +99,7 @@ export function SavesDrawer() {
                       onClick={() => void loadFromSlot(slotId)}
                     >
                       <FolderDown className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.sheets.loadSlot}</span>
+                      <span>{t('sheets.loadSlot')}</span>
                     </TactileButton>
 
                     <TactileButton
@@ -123,31 +124,31 @@ export function SavesDrawer() {
         <TactileButton
           variant="orbital"
           size="sm"
-          dataTip={MICROCOPY.tooltips.exportPdf}
+          dataTip={tip('exportPdf')}
           onClick={handleExportPdf}
         >
           <FileText className="h-3.5 w-3.5" />
-          <span>{MICROCOPY.sheets.exportPdf}</span>
+          <span>{t('sheets.exportPdf')}</span>
         </TactileButton>
 
         <TactileButton
           variant="secondary"
           size="sm"
-          dataTip={MICROCOPY.tooltips.exportJson}
+          dataTip={tip('exportJson')}
           onClick={handleExportJson}
         >
           <Download className="h-3.5 w-3.5" />
-          <span>{MICROCOPY.sheets.exportJson}</span>
+          <span>{t('sheets.exportJson')}</span>
         </TactileButton>
 
         <TactileButton
           variant="secondary"
           size="sm"
-          dataTip={MICROCOPY.tooltips.importJson}
+          dataTip={tip('importJson')}
           onClick={() => fileInputRef.current?.click()}
         >
           <Upload className="h-3.5 w-3.5" />
-          <span>{MICROCOPY.sheets.importJson}</span>
+          <span>{t('sheets.importJson')}</span>
         </TactileButton>
 
         <input

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Dices, Play, RotateCw } from 'lucide-react';
-import { MICROCOPY } from '../data/microcopy';
+import { useI18n } from '../services/i18n';
 import { useSimStore } from '../store/useSimStore';
 import { TactileButton } from './TactileButton';
 
 export function TitleOverlay() {
+  const { t, tp, tip } = useI18n();
   const phase = useSimStore((s) => s.ui.phase);
   const seed = useSimStore((s) => s.world.seed);
   const hasAnySave = useSimStore((s) => s.ui.hasAnySave);
@@ -75,24 +76,27 @@ export function TitleOverlay() {
 
           <div>
             <h1 className="font-display hud-stroke text-4xl font-bold tracking-tight text-[var(--color-ink-primary)] sm:text-5xl">
-              {MICROCOPY.appName}
+              {t('appName')}
             </h1>
             <p className="hud-stroke mt-1 text-sm font-medium text-[var(--color-ink-secondary)]">
-              {MICROCOPY.tagline}
+              {t('tagline')}
             </p>
           </div>
         </div>
 
         {/* Seed line (clean unboxed metadata) */}
         <div className="mt-6 flex items-center gap-3 text-xs font-medium text-[var(--color-ink-secondary)]">
-          <span>{MICROCOPY.title.seedLabel}</span>
+          <span>{t('title.seedLabel')}</span>
           <span aria-hidden="true">·</span>
           <span className="font-numeric text-[var(--color-ink-primary)]">{seed}</span>
           {mostRecentSlot && (
             <>
               <span aria-hidden="true">·</span>
               <span>
-                Slot {mostRecentSlot.slotId} ({mostRecentSlot.buildingCount} modules)
+                {t('hud.slotModules', {
+                  slot: mostRecentSlot.slotId,
+                  modules: tp('hud.module', mostRecentSlot.buildingCount),
+                })}
               </span>
             </>
           )}
@@ -112,7 +116,7 @@ export function TitleOverlay() {
           >
             <Play className="h-4 w-4 fill-current" />
             <span>
-              {hasAnySave ? MICROCOPY.title.continueColony : MICROCOPY.title.startNew}
+              {hasAnySave ? t('title.continueColony') : t('title.startNew')}
             </span>
           </TactileButton>
 
@@ -127,18 +131,18 @@ export function TitleOverlay() {
               }}
             >
               <RotateCw className="h-4 w-4" />
-              <span>{MICROCOPY.title.startNew}</span>
+              <span>{t('title.startNew')}</span>
             </TactileButton>
           )}
 
           <TactileButton
             variant="ghost"
             size="lg"
-            dataTip={MICROCOPY.tooltips.rollSeed}
+            dataTip={tip('rollSeed')}
             onClick={() => rollNewSeed()}
           >
             <Dices className="h-4 w-4" />
-            <span>{MICROCOPY.title.newSeed}</span>
+            <span>{t('title.newSeed')}</span>
           </TactileButton>
         </div>
       </div>
@@ -146,7 +150,7 @@ export function TitleOverlay() {
       {/* Single flat borderless control hint in bottom safe margin */}
       <div className="text-center">
         <p className="hud-stroke text-xs font-medium text-[var(--color-ink-secondary)]">
-          {MICROCOPY.title.controlsHint}
+          {t('title.controlsHint')}
         </p>
       </div>
     </div>

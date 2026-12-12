@@ -15,7 +15,6 @@ import { RelicDraftModal } from './components/sprint/RelicDraftModal';
 import { SprintHudOverlay } from './components/sprint/SprintHudOverlay';
 import { SprintRecapModal } from './components/sprint/SprintRecapModal';
 import { LocalFileLivePreview } from './components/preview/LocalFileLivePreview';
-import { MICROCOPY } from './data/microcopy';
 import { SimClock } from './engine/simClock';
 import { SimCanvas } from './scene/SimCanvas';
 import { audioEngine } from './services/audioEngine';
@@ -31,8 +30,14 @@ import { stopDioramaAmbience } from './services/proceduralAudioBio';
 import { loadSavedPrefs, saveColonyToSlot } from './services/saveManager';
 import { simBus } from './services/simBus';
 import { syncWakeLock } from './services/wakeLockManager';
+import { registerLocaleReader, t } from './services/i18n';
 import { useSimStore } from './store/useSimStore';
 import { isTypingTarget, resolveActionForKeyCode } from './systems/keybindingManager';
+
+registerLocaleReader(
+  () => useSimStore.getState().settings.settings.locale,
+  () => useSimStore.getState().settings.settings.conciseTipsMode,
+);
 
 function buildBackContext(): BackButtonStateContext {
   const s = useSimStore.getState();
@@ -76,7 +81,7 @@ function buildBackContext(): BackButtonStateContext {
     closeDrawer: () => s.ui.closeDrawer(),
     exitFocusMode: () => s.ui.toggleFocusMode(false),
     resumeFromPause: () => s.ui.setPhase('playing'),
-    showExitPromptToast: (text) => s.ui.pushToast(text || MICROCOPY.notices.pressBackAgain, 'neutral'),
+    showExitPromptToast: (text) => s.ui.pushToast(text || t('notices.pressBackAgain'), 'neutral'),
     onFlushBeforeExit: async () => {
       const latest = useSimStore.getState();
       if (latest.sprint.combat.active) {
@@ -96,6 +101,7 @@ export default function App() {
   const textScale = useSimStore((s) => s.settings.settings.textScale);
   const wakeLockEnabled = useSimStore((s) => s.settings.settings.wakeLockEnabled);
   const hapticsEnabled = useSimStore((s) => s.settings.settings.hapticsEnabled);
+  const locale = useSimStore((s) => s.settings.settings.locale);
 
   // Sync game state machine to document.body.dataset.state
   useEffect(() => {
@@ -103,14 +109,16 @@ export default function App() {
     document.body.dataset.state = mapped;
   }, [phase]);
 
-  // Sync root Theme, High Contrast, Colorblind Palette & Text Scale CSS tokens
+  // Sync root Theme, High Contrast, Colorblind Palette, Text Scale & Locale attributes
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = themeMode;
     root.dataset.contrast = highContrastMode ? 'high' : 'normal';
     root.dataset.colorblind = colorblindMode;
     root.dataset.textScale = textScale;
-  }, [themeMode, highContrastMode, colorblindMode, textScale]);
+    root.lang = locale;
+    root.dataset.locale = locale;
+  }, [themeMode, highContrastMode, colorblindMode, textScale, locale]);
 
   // Sync Screen Wake Lock & Native Haptics state
   useEffect(() => {

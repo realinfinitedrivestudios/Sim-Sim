@@ -46,6 +46,7 @@ import {
   type SheetHeightMode,
   type SoundtrackMood,
   type SoundtrackSource,
+  type SupportedLocale,
   type TerraformBrushRadius,
   type TerraformTool,
   type TextScale,
@@ -69,6 +70,8 @@ export interface SettingsSlice {
   setTextScale: (scale: TextScale) => void;
   setSheetHeightMode: (mode: SheetHeightMode) => void;
   cycleSheetHeightMode: () => void;
+  setLocale: (locale: SupportedLocale) => void;
+  setConciseTipsMode: (enabled: boolean) => void;
   rebindKeybinding: (action: KeybindingAction, code: string) => { ok: boolean; reason?: string };
   resetKeybindings: () => void;
   toggleMute: () => void;
@@ -210,6 +213,20 @@ export const createSettingsSlice: SliceCreator<SettingsSlice> = (set, get) => {
       const cur = get().settings.settings.sheetHeightMode;
       const next = order[(order.indexOf(cur) + 1) % order.length] ?? 'half';
       get().settings.setSheetHeightMode(next);
+    },
+
+    setLocale: (locale) => {
+      playUiFoleyCue('key_down');
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = locale;
+        document.documentElement.dataset.locale = locale;
+      }
+      get().settings.updateSettings({ locale });
+    },
+
+    setConciseTipsMode: (enabled) => {
+      playUiFoleyCue('key_down');
+      get().settings.updateSettings({ conciseTipsMode: enabled });
     },
 
     rebindKeybinding: (action, code) => {

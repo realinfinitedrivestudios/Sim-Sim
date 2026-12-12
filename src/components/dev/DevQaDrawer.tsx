@@ -17,6 +17,7 @@ import {
   Flame,
   Image as ImageIcon,
   Keyboard,
+  Languages,
   Layers,
   ListMusic,
   Maximize2,
@@ -50,7 +51,13 @@ import {
   getMaterialsByTier,
   normalizeMaterialId,
 } from '../../data/materialMatrix';
-import { MICROCOPY } from '../../data/microcopy';
+import { EN_GB_COPY_OVERRIDES, EN_GB_TIP_OVERRIDES } from '../../data/locales/enGB';
+import { MICROCOPY, TOOLTIPS } from '../../data/microcopy';
+import {
+  buildBottleneckAdvice,
+  buildSpeciesFieldNote,
+  buildSprintDeathRecapCopy,
+} from '../../data/narrativeTemplates';
 import {
   ATLAS_CATEGORIES,
   RECONCILED_RESOURCE_ATLAS,
@@ -118,6 +125,15 @@ import {
   getDisclosedOddsTables,
   runEthicsComplianceAudit,
 } from '../../services/ethicsComplianceGate';
+import { runCopyQualityAudit } from '../../services/copyQualityAuditor';
+import {
+  formatLocaleDuration,
+  formatLocaleNumber,
+  t,
+  tip,
+  toPseudoLocale,
+  tp,
+} from '../../services/i18n';
 import { isLicenseAllowed, runFederatedSearch } from '../../services/federatedSearch';
 import {
   LATE_2026_RED_LIST,
@@ -2931,7 +2947,7 @@ export function DevQaDrawer() {
         detail: `${resIdentical107}/${resLocalAhead107}/${resRemoteAhead107}/${resConflict107}`,
       });
 
-      // 108. Lossless Schema v12 -> v13 Migration & Strict Phase 13 UI Hygiene
+      // 108. Lossless Schema v12 -> v14 Migration & Strict Phase 13 UI Hygiene
       const legacyV12Settings = {
         reducedMotion: snap.settings.reducedMotion,
         muted: snap.settings.muted,
@@ -2951,11 +2967,11 @@ export function DevQaDrawer() {
         typeof document !== 'undefined' ? auditScrollBlurViolations() : 0;
       out.push({
         id: 108,
-        label: 'Lossless Schema v12->v13 migration preserves progress with zero title/blur leaks',
+        label: 'Lossless Schema v12->v14 migration preserves progress with zero title/blur leaks',
         passed:
-          CURRENT_SCHEMA_VERSION === 13 &&
+          CURRENT_SCHEMA_VERSION === 14 &&
           Boolean(migV13) &&
-          migV13!.schemaVersion === 13 &&
+          migV13!.schemaVersion === 14 &&
           migV13!.colonyName === snap.colonyName &&
           !migV13!.settings.notificationsEnabled &&
           !migV13!.settings.cloudSyncEnabled &&
@@ -2963,6 +2979,224 @@ export function DevQaDrawer() {
           titleViolations108 === 0 &&
           scrollBlurViolations108 === 0,
         detail: `Schema v${migV13?.schemaVersion ?? 0} · titleViol=${titleViolations108} · blurViol=${scrollBlurViolations108}`,
+      });
+
+      // PHASE 14 ASSERTIONS (109-116): PLAIN-ENGLISH MICROCOPY, ZERO-DEP I18N, TEMPLATES & COPY AUDIT
+      setQaStage('Phase 14 Microcopy, I18n & Copy Audit');
+
+      // 109. TOOLTIPS zero-period audit & tp() pluralization (0/1/2)
+      const tipEntries109 = Object.entries(TOOLTIPS);
+      const zeroPeriodOk109 = tipEntries109.every(([, val]) => {
+        const trimmed = val.trim();
+        const words = trimmed.split(/\s+/).length;
+        return !trimmed.endsWith('.') && words >= 3 && words <= 14;
+      });
+      const mod0 = tp('hud.module', 0, undefined, 'en-US');
+      const mod1 = tp('hud.module', 1, undefined, 'en-US');
+      const mod2 = tp('hud.module', 2, undefined, 'en-US');
+      out.push({
+        id: 109,
+        label: 'MICROCOPY + TOOLTIPS zero-period audit & tp() pluralization (0/1/2)',
+        passed:
+          zeroPeriodOk109 &&
+          tipEntries109.length >= 60 &&
+          mod0 === '0 modules' &&
+          mod1 === '1 module' &&
+          mod2 === '2 modules',
+        detail: `${tipEntries109.length} tooltips · ${mod0} / ${mod1} / ${mod2}`,
+      });
+
+      // 110. Zero-dep t() en-GB overrides & Intl locale formatters
+      const gbColor110 = t('sheets.colorblindLabel', undefined, 'en-GB');
+      const gbFav110 = t('codex.favorites', undefined, 'en-GB');
+      const gbWell110 = t('economy.happiness', undefined, 'en-GB');
+      const fmtNum110 = formatLocaleNumber(2090, 'en-US');
+      const fmtDur110 = formatLocaleDuration(900, 'en-GB');
+      out.push({
+        id: 110,
+        label: 'Zero-dep t() en-GB overrides & Intl formatters (number/duration)',
+        passed:
+          gbColor110 === 'Colourblind palette' &&
+          gbFav110 === 'Favourites' &&
+          gbWell110 === 'Wellbeing' &&
+          fmtNum110 === '2,090' &&
+          fmtDur110.includes('15'),
+        detail: `${gbFav110} · ${gbWell110} · ${fmtNum110} · ${fmtDur110}`,
+      });
+
+      // 111. Deterministic en-XA pseudo-locale preserves {{var}} & verbatim attributions
+      const pseudoSlot111 = toPseudoLocale('Slot {{slot}} ({{modules}})');
+      const pseudoPoly111 = toPseudoLocale(MICROCOPY.legal.attributionPolyHaven);
+      const pseudoOpen111 = toPseudoLocale(MICROCOPY.legal.attributionOpenverse);
+      const pseudoRepeat111 = toPseudoLocale('Play colony');
+      out.push({
+        id: 111,
+        label: 'en-XA pseudo-locale expands cleanly preserving {{var}} & Poly Haven/Openverse',
+        passed:
+          pseudoSlot111.includes('{{slot}}') &&
+          pseudoSlot111.includes('{{modules}}') &&
+          pseudoPoly111.includes('Powered by Poly Haven') &&
+          pseudoOpen111.includes('Powered by Openverse') &&
+          pseudoRepeat111 === toPseudoLocale('Play colony') &&
+          pseudoRepeat111.length > 'Play colony'.length,
+        detail: `${pseudoRepeat111} · verbatim notices intact`,
+      });
+
+      // 112. Deterministic Sprint death recap copy across victory, extraction, 6 Bosses, 4 enemies
+      const bossRecapsOk112 = SPRINT_BOSS_ROSTER.every((b) => {
+        const p1 = buildSprintDeathRecapCopy({
+          outcome: 'defeat',
+          waveReached: 5,
+          heatLevel: 0,
+          isBossWave: true,
+          bossTemplateId: b.id,
+          bossName: b.name,
+          bossPhase: 1,
+          bossPhase2Title: b.phase2Title,
+          evolvedTurretCount: 0,
+        });
+        const p2 = buildSprintDeathRecapCopy({
+          outcome: 'defeat',
+          waveReached: 5,
+          heatLevel: 2,
+          isBossWave: true,
+          bossTemplateId: b.id,
+          bossName: b.name,
+          bossPhase: 2,
+          bossPhase2Title: b.phase2Title,
+          evolvedTurretCount: 1,
+        });
+        return p1.cause.length > 10 && p2.cause.length > 10 && p1.tip.length > 10 && p1.cause !== p2.cause;
+      });
+      const enemyKindsOk112 = (['swarmer', 'hulk', 'splitter', 'drainer'] as const).every((k) => {
+        const ec = buildSprintDeathRecapCopy({
+          outcome: 'defeat',
+          waveReached: 4,
+          heatLevel: 0,
+          isBossWave: false,
+          killerKind: k,
+          evolvedTurretCount: 1,
+        });
+        return ec.cause.length > 10 && ec.tip.length > 10;
+      });
+      const vic112 = buildSprintDeathRecapCopy({
+        outcome: 'victory',
+        waveReached: 10,
+        heatLevel: 0,
+        isBossWave: true,
+        evolvedTurretCount: 2,
+      });
+      const ext112 = buildSprintDeathRecapCopy({
+        outcome: 'extracted',
+        waveReached: 7,
+        heatLevel: 1,
+        isBossWave: false,
+        evolvedTurretCount: 0,
+      });
+      out.push({
+        id: 112,
+        label: 'Sprint recap templates cover victory, extraction, 6 Bosses & 4 enemy kinds',
+        passed:
+          bossRecapsOk112 &&
+          enemyKindsOk112 &&
+          vic112.cause.includes('Wave 10') &&
+          ext112.cause.includes('extraction'),
+        detail: `${SPRINT_BOSS_ROSTER.length} Bosses × 2 phases + 4 enemies OK`,
+      });
+
+      // 113. Deterministic species field notes & bottleneck advice templates
+      const notesOk113 =
+        buildSpeciesFieldNote({ name: 'Skylark', category: 'fauna', niche: 'flyer', massKg: 42 }).includes('42 kg') &&
+        buildSpeciesFieldNote({ name: 'Kelp Grazing Herd', category: 'fauna', niche: 'grazer' }).length > 20 &&
+        buildSpeciesFieldNote({ name: 'Reef Glider', category: 'fauna', niche: 'aquatic' }).length > 20 &&
+        buildSpeciesFieldNote({ name: 'Ridge Titan', category: 'fauna', niche: 'megafauna' }).length > 20 &&
+        buildSpeciesFieldNote({ name: 'Lumen Fern', category: 'flora', yieldMaterial: 'biogel' }).includes('biogel') &&
+        buildSpeciesFieldNote({ name: 'Helios Quartz', category: 'mineral', yieldMaterial: 'alloy' }).includes('alloy') &&
+        buildSpeciesFieldNote({ name: 'Sunken Obelisk', category: 'wonder' }).length > 20;
+      const adviceOk113 = (['thermal', 'power', 'material', 'bandwidth'] as const).every(
+        (kind) => buildBottleneckAdvice(kind, { materialName: 'Alloy' }).length > 15,
+      );
+      out.push({
+        id: 113,
+        label: 'Deterministic species field notes & 4 bottleneck advice builders non-empty',
+        passed: notesOk113 && adviceOk113,
+        detail: '4 niches + flora/mineral/wonder + 4 grid advices OK',
+      });
+
+      // 114. 6-gate runCopyQualityAudit passes live corpus & catches injected violations
+      const liveCopyAudit114 = runCopyQualityAudit();
+      const trappedAudit114 = runCopyQualityAudit({
+        strings: { badJargon: 'IndexedDB stack overflow', badPattern: 'No thanks, I hate fun' },
+        tooltips: { badTip: 'Ends with period.' },
+        attributions: { polyHaven: 'Altered credit', openverse: 'Powered by Openverse' },
+      });
+      out.push({
+        id: 114,
+        label: '6-gate Copy Quality Auditor passes live corpus & traps jargon/dark patterns',
+        passed:
+          liveCopyAudit114.passed &&
+          liveCopyAudit114.passedCount === 6 &&
+          !trappedAudit114.passed &&
+          trappedAudit114.passedCount < 6,
+        detail: `${liveCopyAudit114.summary} · Trap=${trappedAudit114.passedCount}/6`,
+      });
+
+      // 115. Live setLocale / setConciseTipsMode switches runtime output & restores cleanly
+      const prevLocale115 = useSimStore.getState().settings.settings.locale;
+      const prevConcise115 = useSimStore.getState().settings.settings.conciseTipsMode;
+      let localeSwitchOk115 = false;
+      let conciseTrimOk115 = false;
+      try {
+        useSimStore.getState().settings.setLocale('en-GB');
+        useSimStore.getState().settings.setConciseTipsMode(true);
+        const gbLive = t('codex.favorites');
+        const fullTip = tip('exportPdf', undefined, 'en-US', false);
+        const shortTip = tip('musicRemoveTrack', undefined, 'en-US', true);
+        const fullLongTip = tip('musicRemoveTrack', undefined, 'en-US', false);
+        localeSwitchOk115 =
+          gbLive === 'Favourites' &&
+          (typeof document === 'undefined' || document.documentElement.lang === 'en-GB' || useSimStore.getState().settings.settings.locale === 'en-GB');
+        conciseTrimOk115 = !fullTip.endsWith('.') && shortTip.length <= fullLongTip.length && !shortTip.endsWith('.');
+      } finally {
+        useSimStore.getState().settings.setLocale(prevLocale115);
+        useSimStore.getState().settings.setConciseTipsMode(prevConcise115);
+      }
+      out.push({
+        id: 115,
+        label: 'Live locale switcher & concise tooltip mode update runtime cleanly & restore',
+        passed:
+          localeSwitchOk115 &&
+          conciseTrimOk115 &&
+          useSimStore.getState().settings.settings.locale === prevLocale115,
+        detail: `Restored=${useSimStore.getState().settings.settings.locale}`,
+      });
+
+      // 116. Lossless Schema v13 -> v14 migration & Phase 14 UI hygiene audit
+      const migV14 = migrateSave({
+        ...snap,
+        schemaVersion: 13,
+        settings: {
+          ...snap.settings,
+          locale: undefined,
+          conciseTipsMode: undefined,
+        },
+      });
+      const titleViol116 = typeof document !== 'undefined' ? auditRawTitleAttributes() : 0;
+      const blurViol116 = typeof document !== 'undefined' ? auditScrollBlurViolations() : 0;
+      out.push({
+        id: 116,
+        label: 'Schema v13->v14 migration defaults locale/conciseTips cleanly with 0 title/blur',
+        passed:
+          CURRENT_SCHEMA_VERSION === 14 &&
+          Boolean(migV14) &&
+          migV14!.schemaVersion === 14 &&
+          migV14!.settings.locale === 'en-US' &&
+          migV14!.settings.conciseTipsMode === false &&
+          Object.keys(EN_GB_COPY_OVERRIDES).length >= 25 &&
+          Object.keys(EN_GB_TIP_OVERRIDES).length >= 5 &&
+          titleViol116 === 0 &&
+          blurViol116 === 0,
+        detail: `v${migV14?.schemaVersion ?? 0} · locale=${migV14?.settings.locale} · titleViol=${titleViol116}`,
       });
 
       setQaStage('done');
@@ -3660,18 +3894,74 @@ export function DevQaDrawer() {
         </TactileButton>
       </div>
 
-      {/* Primary 108-Assertion Runner */}
+      {/* Phase 14 Quick Microcopy, Locale & Copy Audit Diagnostics */}
+      <div className="grid grid-cols-2 gap-2">
+        <TactileButton
+          variant="secondary"
+          size="sm"
+          data-testid="qa-switch-engb-btn"
+          onClick={() => {
+            useSimStore.getState().settings.setLocale('en-GB');
+            pushToast(t('notices.languageChanged'), 'success');
+          }}
+        >
+          <Languages className="h-3.5 w-3.5 text-[var(--color-accent-cyan)]" />
+          <span>{MICROCOPY.qa.switchEnGb}</span>
+        </TactileButton>
+
+        <TactileButton
+          variant="secondary"
+          size="sm"
+          data-testid="qa-toggle-pseudo-btn"
+          onClick={() => {
+            const cur = useSimStore.getState().settings.settings.locale;
+            useSimStore.getState().settings.setLocale(cur === 'en-XA' ? 'en-US' : 'en-XA');
+            pushToast(t('notices.languageChanged'), 'neutral');
+          }}
+        >
+          <Languages className="h-3.5 w-3.5 text-[var(--color-accent-solar)]" />
+          <span>{MICROCOPY.qa.togglePseudoLocale}</span>
+        </TactileButton>
+
+        <TactileButton
+          variant="secondary"
+          size="sm"
+          data-testid="qa-reset-enus-btn"
+          onClick={() => {
+            useSimStore.getState().settings.setLocale('en-US');
+            pushToast(t('notices.languageChanged'), 'success');
+          }}
+        >
+          <RefreshCw className="h-3.5 w-3.5 text-[var(--color-accent-bio)]" />
+          <span>{MICROCOPY.qa.resetEnUs}</span>
+        </TactileButton>
+
+        <TactileButton
+          variant="secondary"
+          size="sm"
+          data-testid="qa-run-copy-audit-btn"
+          onClick={() => {
+            const report = runCopyQualityAudit();
+            pushToast(report.summary, report.passed ? 'success' : 'warning');
+          }}
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent-bio)]" />
+          <span>{MICROCOPY.qa.runCopyAudit}</span>
+        </TactileButton>
+      </div>
+
+      {/* Primary 116-Assertion Runner */}
       <div className="flex items-center justify-between rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-3">
         <div>
           <div className="text-sm font-semibold text-[var(--color-ink-primary)]">
             {results.length > 0
               ? `${passCount} / ${results.length} checks passed`
-              : '108 live verification checks'}
+              : '116 live verification checks'}
           </div>
           <div className="text-xs text-[var(--color-ink-secondary)]" data-testid="qa-stage-label">
             {running && qaStage
               ? `Running ${qaStage}…`
-              : '12 P1 + 8 P2 + 8 P3 + 8 P4 + 8 P5 + 8 P6 + 8 P7 + 8 P8 + 8 P9 + 8 P10 + 8 P11 + 8 P12 + 8 P13 Android 16 & Cloud'}
+              : '12 P1 + 8 P2 + 8 P3 + 8 P4 + 8 P5 + 8 P6 + 8 P7 + 8 P8 + 8 P9 + 8 P10 + 8 P11 + 8 P12 + 8 P13 + 8 P14 Microcopy & I18n'}
           </div>
         </div>
         <TactileButton

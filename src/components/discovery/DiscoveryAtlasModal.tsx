@@ -9,7 +9,8 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import { MICROCOPY } from '../../data/microcopy';
+import { buildSpeciesFieldNote } from '../../data/narrativeTemplates';
+import { useI18n } from '../../services/i18n';
 import { downloadSeedPostcardPng } from '../../services/postcardExporter';
 import { playSpeciesCall } from '../../services/proceduralAudioBio';
 import { useSimStore } from '../../store/useSimStore';
@@ -22,15 +23,16 @@ import { DiscoveryTurntableCanvas } from './DiscoveryTurntableCanvas';
 
 type AtlasTab = 'worlds' | 'fauna' | 'flora' | 'minerals' | 'wonders';
 
-const ATLAS_TABS: { id: AtlasTab; label: string }[] = [
-  { id: 'worlds', label: MICROCOPY.discovery.tabWorlds },
-  { id: 'fauna', label: MICROCOPY.discovery.tabFauna },
-  { id: 'flora', label: MICROCOPY.discovery.tabFlora },
-  { id: 'minerals', label: MICROCOPY.discovery.tabMinerals },
-  { id: 'wonders', label: MICROCOPY.discovery.tabWonders },
+const ATLAS_TABS: { id: AtlasTab; labelKey: string }[] = [
+  { id: 'worlds', labelKey: 'discovery.tabWorlds' },
+  { id: 'fauna', labelKey: 'discovery.tabFauna' },
+  { id: 'flora', labelKey: 'discovery.tabFlora' },
+  { id: 'minerals', labelKey: 'discovery.tabMinerals' },
+  { id: 'wonders', labelKey: 'discovery.tabWonders' },
 ];
 
 export function DiscoveryAtlasModal() {
+  const { t, tip } = useI18n();
   const activePortalCode = useSimStore((s) => s.world.activePortalCode);
   const bookmarkedWorlds = useSimStore((s) => s.world.bookmarkedWorlds);
   const discoveredSpecies = useSimStore((s) => s.meta.discoveredSpecies);
@@ -136,7 +138,7 @@ export function DiscoveryAtlasModal() {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(code).catch(() => {});
     }
-    pushToast(MICROCOPY.notices.copiedPortal, 'success');
+    pushToast(t('notices.copiedPortal'), 'success');
   };
 
   return (
@@ -167,16 +169,16 @@ export function DiscoveryAtlasModal() {
 
       {/* 5 Offline Filter Tabs */}
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Discovery categories">
-        {ATLAS_TABS.map((t) => (
+        {ATLAS_TABS.map((tab) => (
           <TactileButton
-            key={t.id}
+            key={tab.id}
             role="tab"
-            aria-selected={activeTab === t.id}
-            variant={activeTab === t.id ? 'primary' : 'secondary'}
+            aria-selected={activeTab === tab.id}
+            variant={activeTab === tab.id ? 'primary' : 'secondary'}
             size="sm"
-            onClick={() => setActiveTab(t.id)}
+            onClick={() => setActiveTab(tab.id)}
           >
-            <span>{t.label}</span>
+            <span>{t(tab.labelKey)}</span>
           </TactileButton>
         ))}
       </div>
@@ -188,8 +190,8 @@ export function DiscoveryAtlasModal() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={MICROCOPY.discovery.searchPlaceholder}
-          aria-label={MICROCOPY.discovery.searchPlaceholder}
+          placeholder={t('discovery.searchPlaceholder')}
+          aria-label={t('discovery.searchPlaceholder')}
           className="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] py-2 pl-9 pr-3 text-sm text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-accent-cyan)] focus:outline-none"
         />
       </div>
@@ -245,7 +247,7 @@ export function DiscoveryAtlasModal() {
                       }}
                     >
                       <Check className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.discovery.saveName}</span>
+                      <span>{t('discovery.saveName')}</span>
                     </TactileButton>
                   </div>
                 ) : (
@@ -253,51 +255,51 @@ export function DiscoveryAtlasModal() {
                     <TactileButton
                       variant="secondary"
                       size="sm"
-                      dataTip={MICROCOPY.tooltips.renameEntry}
+                      dataTip={tip('renameEntry')}
                       onClick={() => {
                         setEditingKey(w.portalCode);
                         setDraftName(w.displayName);
                       }}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.discovery.rename}</span>
+                      <span>{t('discovery.rename')}</span>
                     </TactileButton>
 
                     <TactileButton
                       variant="secondary"
                       size="sm"
-                      dataTip={MICROCOPY.tooltips.shareCard}
+                      dataTip={tip('shareCard')}
                       onClick={() => {
                         downloadSeedPostcardPng({
                           portalCode: w.portalCode,
                           worldName: w.displayName,
                           category: 'world',
                         });
-                        pushToast(MICROCOPY.notices.postcardReady, 'success');
+                        pushToast(t('notices.postcardReady'), 'success');
                       }}
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.discovery.shareCard}</span>
+                      <span>{t('discovery.shareCard')}</span>
                     </TactileButton>
 
                     <TactileButton
                       variant="ghost"
                       size="sm"
-                      dataTip={MICROCOPY.tooltips.copySeed}
+                      dataTip={tip('copySeed')}
                       onClick={() => handleCopyCode(w.portalCode)}
                     >
                       <Copy className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.discovery.copyCode}</span>
+                      <span>{t('discovery.copyCode')}</span>
                     </TactileButton>
 
                     {w.portalCode !== activePortalCode && (
                       <TactileButton
                         variant="primary"
                         size="sm"
-                        dataTip={MICROCOPY.tooltips.warpHere}
+                        dataTip={tip('warpHere')}
                         onClick={() => void warpToWorld(w.portalCode, w.displayName)}
                       >
-                        <span>{MICROCOPY.universe.warpHere}</span>
+                        <span>{t('universe.warpHere')}</span>
                       </TactileButton>
                     )}
                   </div>
@@ -340,6 +342,25 @@ export function DiscoveryAtlasModal() {
                 </div>
               </div>
 
+              <div
+                data-testid="atlas-species-field-note"
+                className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-3 py-2 text-xs"
+              >
+                <div className="font-semibold text-[var(--color-accent-cyan)]">
+                  {t('discovery.fieldNoteHeading')}
+                </div>
+                <p className="mt-0.5 leading-relaxed text-[var(--color-ink-secondary)]">
+                  {buildSpeciesFieldNote({
+                    name: selectedSpecies.customName ?? selectedSpecies.name,
+                    category: selectedSpecies.category,
+                    niche: selectedSpecies.niche,
+                    massKg: selectedSpecies.bioVoiceDna?.massKg,
+                    yieldMaterial: selectedSpecies.yieldMaterial,
+                    biomeName: resolvePlanetProfile(selectedSpecies.portalCode).archetype.name,
+                  })}
+                </p>
+              </div>
+
               {editingKey === selectedSpecies.dnaHash ? (
                 <div className="flex items-center gap-2">
                   <input
@@ -359,7 +380,7 @@ export function DiscoveryAtlasModal() {
                     }}
                   >
                     <Check className="h-3.5 w-3.5" />
-                    <span>{MICROCOPY.discovery.saveName}</span>
+                    <span>{t('discovery.saveName')}</span>
                   </TactileButton>
                 </div>
               ) : (
@@ -368,7 +389,7 @@ export function DiscoveryAtlasModal() {
                     <TactileButton
                       variant="primary"
                       size="sm"
-                      dataTip={MICROCOPY.tooltips.playCall}
+                      dataTip={tip('playCall')}
                       onClick={() =>
                         void playSpeciesCall(selectedSpecies.bioVoiceDna!, {
                           distanceMeters: 8,
@@ -377,27 +398,27 @@ export function DiscoveryAtlasModal() {
                       }
                     >
                       <Volume2 className="h-3.5 w-3.5" />
-                      <span>{MICROCOPY.discovery.playCall}</span>
+                      <span>{t('discovery.playCall')}</span>
                     </TactileButton>
                   )}
 
                   <TactileButton
                     variant="secondary"
                     size="sm"
-                    dataTip={MICROCOPY.tooltips.renameEntry}
+                    dataTip={tip('renameEntry')}
                     onClick={() => {
                       setEditingKey(selectedSpecies.dnaHash);
                       setDraftName(selectedSpecies.customName ?? selectedSpecies.name);
                     }}
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    <span>{MICROCOPY.discovery.rename}</span>
+                    <span>{t('discovery.rename')}</span>
                   </TactileButton>
 
                   <TactileButton
                     variant="secondary"
                     size="sm"
-                    dataTip={MICROCOPY.tooltips.shareCard}
+                    dataTip={tip('shareCard')}
                     onClick={() => {
                       downloadSeedPostcardPng({
                         portalCode: selectedSpecies.portalCode,
@@ -409,28 +430,28 @@ export function DiscoveryAtlasModal() {
                         yieldMaterial: selectedSpecies.yieldMaterial,
                         paletteHex: selectedSpecies.paletteHex,
                       });
-                      pushToast(MICROCOPY.notices.postcardReady, 'success');
+                      pushToast(t('notices.postcardReady'), 'success');
                     }}
                   >
                     <ImageIcon className="h-3.5 w-3.5" />
-                    <span>{MICROCOPY.discovery.shareCard}</span>
+                    <span>{t('discovery.shareCard')}</span>
                   </TactileButton>
 
                   <TactileButton
                     variant="ghost"
                     size="sm"
-                    dataTip={MICROCOPY.tooltips.copySeed}
+                    dataTip={tip('copySeed')}
                     onClick={() => handleCopyCode(selectedSpecies.portalCode)}
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    <span>{MICROCOPY.discovery.copyCode}</span>
+                    <span>{t('discovery.copyCode')}</span>
                   </TactileButton>
                 </div>
               )}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-6 text-center text-xs text-[var(--color-ink-secondary)]">
-              {MICROCOPY.discovery.emptyTab}
+              {t('discovery.emptyTab')}
             </div>
           )}
 

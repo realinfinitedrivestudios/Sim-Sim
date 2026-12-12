@@ -1,6 +1,7 @@
 import { META_RELICS } from '../data/catalog';
 import { resolveBuildingCatalogEntry } from '../data/catalogCompiler';
 import { getMaterialDef, normalizeMaterialId } from '../data/materialMatrix';
+import { buildBottleneckAdvice } from '../data/narrativeTemplates';
 import type {
   ActiveSprintState,
   AutomatorRules,
@@ -658,7 +659,7 @@ export function evaluateMacroEconomy(input: MacroEconomyInput): MacroEconomySnap
       if (stock <= 0.0001) {
         starvedMaterialId = canon;
         const matName = getMaterialDef(canon)?.name ?? canon;
-        starvedReason = `Needs ${matName}`;
+        starvedReason = buildBottleneckAdvice('material', { materialName: matName });
         break;
       }
     }
@@ -673,10 +674,10 @@ export function evaluateMacroEconomy(input: MacroEconomyInput): MacroEconomySnap
       bottleneckReasons[b.id] = starvedReason!;
     } else if (overheating) {
       bottleneckIds.push(b.id);
-      bottleneckReasons[b.id] = 'Overheating — place Cryo Cooling Node nearby';
+      bottleneckReasons[b.id] = buildBottleneckAdvice('thermal');
     } else if (unpowered) {
       bottleneckIds.push(b.id);
-      bottleneckReasons[b.id] = 'Low power — build Solar or Reactor generator';
+      bottleneckReasons[b.id] = buildBottleneckAdvice('power');
     }
 
     const effPower = drawsPower ? powerEfficiency : 1.0;

@@ -644,8 +644,8 @@ test('P13.7: Cloud conflict resolver & disabled Play Billing v9.1.0 EU fairness 
   assert.equal(offer.card.compliantWithEu2026, true);
 });
 
-test('P13.8: Lossless Schema v12 -> v13 migration and strict UI hygiene across Phase 13 views', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13);
+test('P13.8: Lossless Schema v12 -> v13+ migration and strict UI hygiene across Phase 13 views', () => {
+  assert.ok(CURRENT_SCHEMA_VERSION >= 13);
 
   const v12Save = makeSave('Android Beacon', 12);
   const migrated = migrateSave({
@@ -661,7 +661,7 @@ test('P13.8: Lossless Schema v12 -> v13 migration and strict UI hygiene across P
     },
   });
   assert.ok(migrated);
-  assert.equal(migrated.schemaVersion, 13);
+  assert.equal(migrated.schemaVersion, CURRENT_SCHEMA_VERSION);
   assert.equal(migrated.colonyName, 'Android Beacon');
   assert.equal(migrated.settings.notificationsEnabled, false);
   assert.equal(migrated.settings.notifyOnExpedition, true);
